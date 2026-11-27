@@ -2,67 +2,91 @@
   "galleries": {
     "phone": [
       {
-        "file": "phone/phone-01-apps.jpg",
+        "locale": "en-US",
+        "kind": "phone",
+        "index": 0,
         "feature": "apps",
-        "slide": 0,
+        "file": "phone/phone-01-apps.jpg",
         "width": 1080,
         "height": 1920,
-        "bytes": 192025,
+        "bytes": 192039,
+        "notes": [],
+        "slide": 0,
         "sources": [
           "raw/phone/01-apps.png"
         ]
       },
       {
-        "file": "phone/phone-02-logs.jpg",
+        "locale": "en-US",
+        "kind": "phone",
+        "index": 1,
         "feature": "logs",
-        "slide": 1,
+        "file": "phone/phone-02-logs.jpg",
         "width": 1080,
         "height": 1920,
-        "bytes": 197593,
+        "bytes": 196860,
+        "notes": [],
+        "slide": 1,
         "sources": [
           "raw/phone/03-logs.png"
         ]
       },
       {
-        "file": "phone/phone-03-insights.jpg",
+        "locale": "en-US",
+        "kind": "phone",
+        "index": 2,
         "feature": "insights",
-        "slide": 2,
+        "file": "phone/phone-03-insights.jpg",
         "width": 1080,
         "height": 1920,
-        "bytes": 179183,
+        "bytes": 179168,
+        "notes": [],
+        "slide": 2,
         "sources": [
           "raw/phone/05-insights.png"
         ]
       },
       {
-        "file": "phone/phone-04-details.jpg",
+        "locale": "en-US",
+        "kind": "phone",
+        "index": 3,
         "feature": "details",
-        "slide": 3,
+        "file": "phone/phone-04-details.jpg",
         "width": 1080,
         "height": 1920,
-        "bytes": 181818,
+        "bytes": 181840,
+        "notes": [],
+        "slide": 3,
         "sources": [
           "raw/phone/02-details.png"
         ]
       },
       {
-        "file": "phone/phone-05-settings.jpg",
+        "locale": "en-US",
+        "kind": "phone",
+        "index": 4,
         "feature": "settings",
-        "slide": 4,
+        "file": "phone/phone-05-settings.jpg",
         "width": 1080,
         "height": 1920,
-        "bytes": 171832,
+        "bytes": 173688,
+        "notes": [],
+        "slide": 4,
         "sources": [
           "raw/phone/04-settings.png"
         ]
       },
       {
-        "file": "phone/phone-06-dark.jpg",
+        "locale": "en-US",
+        "kind": "phone",
+        "index": 5,
         "feature": "dark",
-        "slide": 5,
+        "file": "phone/phone-06-dark.jpg",
         "width": 1080,
         "height": 1920,
         "bytes": 226990,
+        "notes": [],
+        "slide": 5,
         "sources": [
           "raw/phone/11-apps-dark.png",
           "raw/phone/12-details-dark.png"
@@ -71,34 +95,46 @@
     ],
     "tablet7": [
       {
-        "file": "tablet7/tablet7-01-apps.jpg",
+        "locale": "en-US",
+        "kind": "tablet7",
+        "index": 0,
         "feature": "apps",
-        "slide": 0,
+        "file": "tablet7/tablet7-01-apps.jpg",
         "width": 1200,
         "height": 1920,
-        "bytes": 201812,
+        "bytes": 201817,
+        "notes": [],
+        "slide": 0,
         "sources": [
           "raw/tablet7/01-apps.png"
         ]
       },
       {
-        "file": "tablet7/tablet7-02-logs.jpg",
+        "locale": "en-US",
+        "kind": "tablet7",
+        "index": 1,
         "feature": "logs",
-        "slide": 1,
+        "file": "tablet7/tablet7-02-logs.jpg",
         "width": 1200,
         "height": 1920,
-        "bytes": 205489,
+        "bytes": 211022,
+        "notes": [],
+        "slide": 1,
         "sources": [
           "raw/tablet7/03-logs.png"
         ]
       },
       {
-        "file": "tablet7/tablet7-03-dark.jpg",
+        "locale": "en-US",
+        "kind": "tablet7",
+        "index": 2,
         "feature": "dark",
-        "slide": 2,
+        "file": "tablet7/tablet7-03-dark.jpg",
         "width": 1200,
         "height": 1920,
         "bytes": 218057,
+        "notes": [],
+        "slide": 2,
         "sources": [
           "raw/tablet7/11-apps-dark.png",
           "raw/tablet7/12-details-dark.png"
@@ -107,34 +143,46 @@
     ],
     "tablet10": [
       {
-        "file": "tablet10/tablet10-01-apps.jpg",
+        "locale": "en-US",
+        "kind": "tablet10",
+        "index": 0,
         "feature": "tablet10/apps",
-        "slide": 0,
+        "file": "tablet10/tablet10-01-apps.jpg",
         "width": 1920,
         "height": 1200,
-        "bytes": 179176,
+        "bytes": 179238,
+        "notes": [],
+        "slide": 0,
         "sources": [
           "raw/tablet10/02-details.png"
         ]
       },
       {
-        "file": "tablet10/tablet10-02-logs.jpg",
+        "locale": "en-US",
+        "kind": "tablet10",
+        "index": 1,
         "feature": "logs",
-        "slide": 1,
+        "file": "tablet10/tablet10-02-logs.jpg",
         "width": 1920,
         "height": 1200,
-        "bytes": 179412,
+        "bytes": 177191,
+        "notes": [],
+        "slide": 1,
         "sources": [
           "raw/tablet10/03-logs.png"
         ]
       },
       {
-        "file": "tablet10/tablet10-03-dark.jpg",
+        "locale": "en-US",
+        "kind": "tablet10",
+        "index": 2,
         "feature": "tablet10/dark",
-        "slide": 2,
+        "file": "tablet10/tablet10-03-dark.jpg",
         "width": 1920,
         "height": 1200,
-        "bytes": 101089,
+        "bytes": 186615,
+        "notes": [],
+        "slide": 2,
         "sources": [
           "raw/tablet10/12-details-dark.png"
         ]
@@ -142,23 +190,31 @@
     ],
     "readme": [
       {
-        "file": "readme/header.jpg",
+        "locale": "en-US",
+        "kind": "readme",
+        "index": 0,
         "feature": "readme-header",
-        "slide": 0,
+        "file": "readme/header.jpg",
         "width": 2400,
         "height": 1260,
-        "bytes": 245445,
+        "bytes": 245417,
+        "notes": [],
+        "slide": 0,
         "sources": [
           "raw/phone/01-apps.png"
         ]
       },
       {
-        "file": "readme/hero.jpg",
+        "locale": "en-US",
+        "kind": "readme",
+        "index": 1,
         "feature": "readme-identity",
-        "slide": 1,
+        "file": "readme/hero.jpg",
         "width": 2400,
         "height": 1260,
         "bytes": 277783,
+        "notes": [],
+        "slide": 1,
         "sources": [
           "raw/phone/05-insights.png",
           "raw/phone/01-apps.png",
@@ -166,12 +222,16 @@
         ]
       },
       {
-        "file": "readme/tools.jpg",
+        "locale": "en-US",
+        "kind": "readme",
+        "index": 2,
         "feature": "readme-tools",
-        "slide": 2,
+        "file": "readme/tools.jpg",
         "width": 2400,
         "height": 1260,
-        "bytes": 313915,
+        "bytes": 346815,
+        "notes": [],
+        "slide": 2,
         "sources": [
           "raw/phone/05-insights.png",
           "raw/phone/03-logs.png",
@@ -179,38 +239,53 @@
         ]
       },
       {
-        "file": "readme/tablet.jpg",
-        "feature": "readme-tablet",
-        "slide": 3,
+        "locale": "en-US",
+        "kind": "readme",
+        "index": 3,
+        "feature": "readme-big-screen",
+        "file": "readme/big-screen.jpg",
         "width": 2400,
         "height": 1260,
-        "bytes": 247879,
+        "bytes": 308216,
+        "notes": [],
+        "slide": 3,
         "sources": [
-          "raw/tablet7/03-logs.png",
-          "raw/phone/06-sdk-sheet.png"
+          "raw/tablet7/05-insights.png",
+          "raw/phone/01-apps.png",
+          "raw/phone/11-apps-dark.png"
         ]
       },
       {
-        "file": "readme/big-screen.jpg",
-        "feature": "readme-big-screen",
-        "slide": 4,
+        "locale": "en-US",
+        "kind": "readme",
+        "index": 4,
+        "feature": "readme-compare",
+        "file": "readme/before-after.jpg",
         "width": 2400,
         "height": 1260,
-        "bytes": 226718,
+        "bytes": 364109,
+        "notes": [],
+        "slide": 4,
         "sources": [
-          "raw/tablet7/01-apps.png",
-          "raw/phone/12-details-dark.png"
+          "raw/compare/2019-apps.png",
+          "raw/phone/01-apps.png",
+          "raw/compare/2019-details.png",
+          "raw/phone/02-details.png"
         ]
       }
     ],
     "social": [
       {
-        "file": "social/opengraph-image.png",
+        "locale": "en-US",
+        "kind": "social",
+        "index": 0,
         "feature": "social-card",
-        "slide": 0,
+        "file": "social/opengraph-image.png",
         "width": 1280,
         "height": 640,
-        "bytes": 504903,
+        "bytes": 478538,
+        "notes": [],
+        "slide": 0,
         "sources": [
           "raw/phone/01-apps.png"
         ]

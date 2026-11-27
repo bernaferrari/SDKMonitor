@@ -20,6 +20,6 @@
 }
 
 # App Functions
--keep class * extends androidx.appfunctions.service.AppFunctionService { *; }
--keep @androidx.appfunctions.service.AppFunction class * { *; }
+-keep class * extends androidx.appfunctions.AppFunctionService { *; }
+-keep @androidx.appfunctions.AppFunctionServiceEntryPoint class * { *; }
 -keep @androidx.appfunctions.AppFunctionSerializable class * { *; }

@@ -3,10 +3,12 @@
 package com.bernaferrari.sdkmonitor.functions
 
 import android.content.Intent
-import androidx.appfunctions.AppFunctionContext
+import androidx.annotation.RequiresApi
+import androidx.appfunctions.AppFunctionDeclaration
 import androidx.appfunctions.AppFunctionElementNotFoundException
 import androidx.appfunctions.AppFunctionInvalidArgumentException
-import androidx.appfunctions.AppFunctionDeclaration
+import androidx.appfunctions.AppFunctionService
+import androidx.appfunctions.AppFunctionServiceEntryPoint
 import androidx.appfunctions.ExperimentalAppFunctionsApi
 import com.bernaferrari.sdkmonitor.MainActivity
 import com.bernaferrari.sdkmonitor.core.AppManager
@@ -16,16 +18,17 @@ import com.bernaferrari.sdkmonitor.domain.repository.AppsRepository
 import com.bernaferrari.sdkmonitor.extensions.apiToVersion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.koin.core.annotation.Single
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
 
-@Single
-class SdkMonitorFunctions(
-    private val appManager: AppManager,
-    private val appsRepository: AppsRepository,
-) {
+@RequiresApi(36)
+@AppFunctionServiceEntryPoint(serviceName = "SdkMonitorAppFunctionService", appFunctionXmlFileName = "sdkmonitor_functions")
+abstract class SdkMonitorFunctions : AppFunctionService(), KoinComponent {
+    private val appManager by inject<AppManager>()
+    private val appsRepository by inject<AppsRepository>()
+
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun getAppTargetSdk(
-        appFunctionContext: AppFunctionContext,
         lookupAppParams: LookupAppParams,
     ): AppTargetSdk =
         withContext(Dispatchers.IO) {
@@ -43,7 +46,6 @@ class SdkMonitorFunctions(
 
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun searchApps(
-        appFunctionContext: AppFunctionContext,
         searchAppsParams: SearchAppsParams,
     ): AppTargetSdkSummary =
         withContext(Dispatchers.IO) {
@@ -65,7 +67,6 @@ class SdkMonitorFunctions(
 
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun listAppsBelowTargetSdk(
-        appFunctionContext: AppFunctionContext,
         listAppsBelowTargetSdkParams: ListAppsBelowTargetSdkParams,
     ): AppTargetSdkSummary =
         withContext(Dispatchers.IO) {
@@ -88,7 +89,6 @@ class SdkMonitorFunctions(
 
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun getRecentSdkChanges(
-        appFunctionContext: AppFunctionContext,
         recentSdkChangesParams: RecentSdkChangesParams,
     ): RecentSdkChangesResult =
         withContext(Dispatchers.IO) {
@@ -112,7 +112,6 @@ class SdkMonitorFunctions(
 
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun getSdkDistribution(
-        appFunctionContext: AppFunctionContext,
     ): SdkDistribution =
         withContext(Dispatchers.IO) {
             val apps = appsRepository.getAllAppsAsAppVersions()
@@ -135,7 +134,6 @@ class SdkMonitorFunctions(
 
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun openAppDetails(
-        appFunctionContext: AppFunctionContext,
         openAppDetailsParams: OpenAppDetailsParams,
     ): OpenAppDetailsResult =
         withContext(Dispatchers.IO) {
@@ -148,7 +146,7 @@ class SdkMonitorFunctions(
                 throw AppFunctionElementNotFoundException("No installed app with package \"$packageName\"")
             }
 
-            val context = appFunctionContext.context
+            val context = applicationContext
             val intent =
                 Intent(context, MainActivity::class.java).apply {
                     putExtra("package_name", packageName)

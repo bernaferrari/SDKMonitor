@@ -2,8 +2,8 @@
 // (code-free APKs, each with a real targetSdk); the capture build lists only those and seeds their earlier versions, so
 // the list, change log and details read like a phone tracked for a year. `npx screenshot-studio recapture` installs the
 // capture build, runs this for every language and device size, and exports. Alone: npx screenshot-studio tour.
+import type {Tour} from 'screenshot-studio';
 
-/** @type {import('screenshot-studio').Tour} */
 export default {
   app: 'com.bernaferrari.sdkmonitor.storecapture',
   activity: 'com.bernaferrari.sdkmonitor.MainActivity',
@@ -40,4 +40,4 @@ export default {
       '12-details-dark': d => d.tap('Atlas Bank'),
     },
   },
-};
+} satisfies Tour;

@@ -1,5 +1,5 @@
-/* SDK Monitor, after the original header: navy ink on a peach-to-sky field (theme.js), the highlight in the icon's
-   headlines highlighted in indigo, white 3D devices (phone3d.js), always shown whole. */
+/* SDK Monitor, after the original header: navy ink on a peach-to-sky field (theme.ts), the highlight in the icon's
+   headlines highlighted in indigo, white 3D devices (--depth), always shown whole. */
 @font-face{font-family:Studio;src:url(fonts/GoogleSansFlex-Latin.woff2) format('woff2');font-weight:100 1000;font-style:normal;font-display:block}
 :root{--field:#f5f2f3;--ink:#161b26;--coral:#d9471b;--green:#178e96;--muted:#5d6372;--frame-top:#ffffff;--frame-bottom:#e6e9f0}
 body,.campaign{background:var(--field);color:var(--ink)}
@@ -11,11 +11,12 @@ h1 ins{text-decoration:none;color:var(--green)}
 header p{margin:28px auto 0;font-size:38px;line-height:1.3;font-weight:420;letter-spacing:-.005em;color:var(--muted);max-width:880px;white-space:pre-line}
 
 
-/* Frames: every device is drawn in 3D by phone3d.js (a white body at true depth, white glass, the capture on
-   its screen); the DOM frame only sets its size and place. Play cards show devices whole, so the phone's real
+/* Frames: every device is a real 3D device (--depth: a white body at true depth, white glass, the capture on its
+   screen); a "before" device, the 2019 capture, keeps its plain flat frame. Play cards show devices whole, so the phone's real
    19.5:9 shape reads; the README's three-phone images run larger, off the bottom. */
-.device{background:#fff}
-.phone3d{filter:drop-shadow(0 34px 44px #2a304038) drop-shadow(0 8px 14px #2a304024)}
+.device{--depth:1;background:#fff}
+.device.before{--depth:0}
+.device-3d{filter:drop-shadow(0 34px 44px #2a304038) drop-shadow(0 8px 14px #2a304024)}
 
 /* Phone (1080 x 1920): the copy on top, the whole phone centred under it. */
 .phone .gate-right .primary,.phone .gate-left .primary{left:240px;top:590px;width:600px}
@@ -55,7 +56,7 @@ header p{margin:28px auto 0;font-size:38px;line-height:1.3;font-weight:420;lette
 .readme .hero .center{left:940px;top:370px;width:520px}
 .readme .hero .right{left:1550px;top:430px;width:470px}
 /* Panels (README): a tinted panel per device, inset 36px on every side like Calcula's, with the device's own
-   headline and caption on top and the device cut at the panel's rounded edge (theme.js). The tints are the app's API-level colors: green for current, blue,
+   headline and caption on top and the device cut at the panel's rounded edge (theme.ts). The tints are the app's API-level colors: green for current, blue,
    and the peach of a level behind. */
 .readme .panel{position:absolute;top:36px;bottom:36px;width:744px;overflow:hidden;border-radius:50px;z-index:1}
 .readme .panel-title{margin:66px 70px 0;font-size:100px;line-height:1;font-weight:700;letter-spacing:-.035em;font-variation-settings:'opsz' 144,'ROND' 0}
@@ -115,13 +116,13 @@ header p{margin:28px auto 0;font-size:38px;line-height:1.3;font-weight:420;lette
 .readme .banner .identity small{font-size:66px;margin-top:10px;text-align:left;font-weight:420}
 .readme .banner .identity small em{background:none;color:inherit;-webkit-text-fill-color:currentColor}
 .readme .banner .front{left:1500px;top:80px}
-/* The README header's and share image's phone: phone3d.js reads this frame's size, bezel, corners and transform
-   and draws a real 3D phone in its place with three.js, at a Galaxy S25's depth. Turned a gentle 22 degrees, so its
+/* The README header's and share image's phone: the studio draws a real 3D phone from this frame's size, bezel,
+   corners and transform, at a Galaxy S25's depth. Turned a gentle 22 degrees, so its
    side shows, in the place the original header's phone held. studio.json "frames.fixed" lists "banner", so the
    studio leaves this bezel and radius alone instead of scaling them from the width. */
 .readme .banner .front,.social .banner .front{width:705px;--bezel:18px;--radius:100px;
   transform:perspective(4200px) rotateY(-22deg) rotateX(4deg) rotateZ(2deg)}
-.banner .phone3d{filter:drop-shadow(24px 40px 50px #2a304040) drop-shadow(6px 12px 16px #2a304026)}
+.banner .device-3d{filter:drop-shadow(24px 40px 50px #2a304040) drop-shadow(6px 12px 16px #2a304026)}
 
 /* The highlight: the highlighted words in indigo against the navy, the complement of the peach wash and an echo
    of the sky on the right, apart from the app's warm screens; taglines and captions do the same. */

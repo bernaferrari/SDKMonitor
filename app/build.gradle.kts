@@ -1,10 +1,6 @@
 import java.io.FileInputStream
 import java.util.Properties
 
-ksp {
-    arg("appfunctions:aggregateAppFunctions", "true")
-}
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.parcelize)
