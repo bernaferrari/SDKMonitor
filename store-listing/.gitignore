@@ -1,5 +1,4 @@
-# Commit the reference locale's captures and exports (the README uses them) and every locale's words.
-# Other locales regenerate from the capture script and the studio, so their images stay out of git.
+# Keep listing copy, the README artwork, and the original 2019 comparisons.
 node_modules/
 __pycache__/
 .fixture-apps/
@@ -12,4 +11,16 @@ play-staging/
 !/*/copy.json
 !/*/listing.json
 !/*/*.txt
-!/en-US/*
+!/en-US/raw/
+/en-US/raw/*
+!/en-US/raw/compare/
+/en-US/raw/compare/*
+!/en-US/raw/compare/2019-apps.png
+!/en-US/raw/compare/2019-details.png
+!/en-US/readme/
+/en-US/readme/*
+!/en-US/readme/before-after.jpg
+!/en-US/readme/big-screen.jpg
+!/en-US/readme/header.jpg
+!/en-US/readme/tools.jpg
+/export-report.json

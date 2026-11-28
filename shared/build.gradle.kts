@@ -29,6 +29,8 @@ kotlin {
     wasmJs {
         browser()
         binaries.library()
+        // Compose needs an executable configuration to bundle Skiko for browser tests.
+        binaries.executable()
     }
 
     sourceSets {
@@ -45,7 +47,6 @@ kotlin {
                 implementation(compose.components.resources)
                 implementation(libs.kotlinx.coroutines.core)
                 implementation(libs.kotlinx.serialization.core)
-                implementation(libs.nappier)
                 implementation(libs.material.kolor)
                 // Room 3: entities / DAOs / AppDatabase in commonMain
                 implementation(libs.androidx.room3.runtime)

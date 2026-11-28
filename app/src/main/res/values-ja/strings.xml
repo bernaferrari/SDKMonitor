@@ -89,7 +89,9 @@
     <string name="this_year">今年</string>
 
     <!-- Main Screen -->
-    <string name="apps_count">%d個のアプリ</string>
+    <plurals name="apps_count">
+        <item quantity="other">%d個のアプリ</item>
+    </plurals>
     <string name="singular_app">アプリ</string>
     <string name="search_apps_hint">アプリを検索…</string>
     <string name="clear_search">検索をクリア</string>
@@ -264,4 +266,9 @@
     <string name="notifications_help_background_sync">通知はアプリをバックグラウンドで更新し続けるのに役立ちます</string>
     <string name="allow_notifications">通知を許可</string>
 
+    <string name="apps_label">アプリ</string>
+    <string name="sdks_label">SDK</string>
+    <string name="sdk_change_channel">SDK の変更</string>
+    <string name="sdk_change_channel_description">アプリのターゲット SDK が変更されたときの通知</string>
+    <string name="sdk_change_notification">ターゲット SDK %1$d → %2$d</string>
 </resources>

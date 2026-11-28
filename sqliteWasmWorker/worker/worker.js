@@ -1,10 +1,12 @@
 import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
 
 let sqlite3 = null;
+let initializationError = null;
 
 // Maps to track of active database connections and prepared statements by their unique IDs.
 const databases = new Map(); // stores databaseId -> SQLiteDbObject
-const statements = new Map(); // stores statementId -> SQLiteStatementObject
+const statements = new Map(); // stores statementId -> { databaseId, statement }
+const memoryDatabases = new Map(); // stores fileName -> in-memory database
 
 // Counters to generate unique IDs for new database connections and statements.
 let nextDatabaseId = 0;
@@ -13,8 +15,21 @@ let nextStatementId = 0;
 function openRequest(id, requestData) {
     try {
         const newDatabaseId = nextDatabaseId++;
-        const newDatabase = new sqlite3.oo1.OpfsDb(requestData.fileName);
-        databases.set(newDatabaseId, newDatabase);
+        const { fileName } = requestData;
+        if (typeof fileName !== 'string' || fileName.length === 0) {
+            throw new Error("Missing database file name.");
+        }
+        let database = memoryDatabases.get(fileName);
+        if (!database) {
+            try {
+                database = new sqlite3.oo1.OpfsDb(fileName);
+            } catch {
+                // The demo has disposable data and can run when OPFS is unavailable.
+                database = new sqlite3.oo1.DB(':memory:', 'c');
+                memoryDatabases.set(fileName, database);
+            }
+        }
+        databases.set(newDatabaseId, { fileName, database });
         postMessage({'id': id, data: {'databaseId': newDatabaseId}});
     } catch (error) {
         postMessage({'id': id, error: error.message});
@@ -29,17 +44,17 @@ function prepareRequest(id, requestData) {
             'parameterCount': 0,
             'columnNames': []
         };
-        const database = databases.get(requestData.databaseId);
+        const database = databases.get(requestData.databaseId)?.database;
         if (!database) {
             postMessage({'id': id, error: "Invalid database ID: " + requestData.databaseId});
             return;
         }
         const statement = database.prepare(requestData.sql);
-        statements.set(newStatementId, statement);
         resultData.parameterCount = sqlite3.capi.sqlite3_bind_parameter_count(statement);
         for (let i = 0; i < statement.columnCount; i++) {
             resultData.columnNames.push(sqlite3.capi.sqlite3_column_name(statement, i));
         }
+        statements.set(newStatementId, { databaseId: requestData.databaseId, statement });
         postMessage({'id': id, data: resultData});
     } catch (error) {
         postMessage({'id': id, error: error.message});
@@ -47,7 +62,7 @@ function prepareRequest(id, requestData) {
 }
 
 function stepRequest(id, requestData) {
-    const statement = statements.get(requestData.statementId);
+    const statement = statements.get(requestData.statementId)?.statement;
     if (!statement) {
         postMessage({'id': id, error: "Invalid statement ID: " + requestData.statementId});
         return;
@@ -77,32 +92,37 @@ function stepRequest(id, requestData) {
 }
 
 function closeRequest(id, requestData) {
-    if (requestData.statementId) {
-        const statement = statements.get(requestData.statementId);
-        if (!statement) {
-            postMessage({'id': id, error: "Invalid statement ID: " + requestData.statementId});
-            return;
-        }
-        try {
-            statement.finalize();
+    try {
+        if (requestData.statementId != null) {
+            const entry = statements.get(requestData.statementId);
+            if (!entry) throw new Error("Invalid statement ID: " + requestData.statementId);
+            entry.statement.finalize();
             statements.delete(requestData.statementId);
-        } catch (error) {
-            postMessage({'id': id, error: error.message});
         }
-    }
 
-    if (requestData.databaseId) {
-        const database = databases.get(requestData.databaseId);
-        if (!database) {
-            postMessage({'id': id, error: "Invalid database ID: " + requestData.databaseId});
-            return;
-        }
-        try {
-            database.close();
+        if (requestData.databaseId != null) {
+            const entry = databases.get(requestData.databaseId);
+            if (!entry) throw new Error("Invalid database ID: " + requestData.databaseId);
+            for (const [statementId, statementEntry] of statements) {
+                if (statementEntry.databaseId === requestData.databaseId) {
+                    statementEntry.statement.finalize();
+                    statements.delete(statementId);
+                }
+            }
+
+            const stillOpen = [...databases].some(([databaseId, other]) =>
+                databaseId !== requestData.databaseId && other.database === entry.database
+            );
+            if (!stillOpen) {
+                entry.database.close();
+                if (memoryDatabases.get(entry.fileName) === entry.database) {
+                    memoryDatabases.delete(entry.fileName);
+                }
+            }
             databases.delete(requestData.databaseId);
-        } catch (error) {
-            postMessage({'id': id, error: error.message});
         }
+    } catch (error) {
+        postMessage({'id': id, error: error.message});
     }
 }
 
@@ -116,21 +136,21 @@ const commandMap = {
 
 function handleMessage(e) {
     const requestMsg = e.data;
-    console.log("handleMessage: " + JSON.stringify(requestMsg));
-    if (!Object.hasOwn(requestMsg, 'data') && requestMsg.data == null) {
-        postMessage(
-            {'id': requestMsg.id, 'error': "Invalid request, missing 'data'."}
-        );
+    const id = requestMsg?.id;
+    if (!requestMsg?.data || typeof requestMsg.data !== 'object') {
+        postMessage({ id, error: "Invalid request, missing 'data'." });
         return;
     }
-    if (!Object.hasOwn(requestMsg.data, 'cmd') && requestMsg.data.cmd == null) {
-        postMessage(
-            {'id': requestMsg.id, 'error': "Invalid request, missing 'cmd'."}
-        );
+    if (typeof requestMsg.data.cmd !== 'string') {
+        postMessage({ id, error: "Invalid request, missing 'cmd'." });
+        return;
+    }
+    if (initializationError) {
+        postMessage({ id, error: initializationError });
         return;
     }
     const command = requestMsg.data.cmd;
-    const requestHandler = commandMap[command];
+    const requestHandler = Object.hasOwn(commandMap, command) ? commandMap[command] : null;
     if (requestHandler) {
         requestHandler(requestMsg.id, requestMsg.data);
     } else {
@@ -141,17 +161,19 @@ function handleMessage(e) {
 }
 
 const messageQueue = [];
-onmessage = (e) => {
-    if (!sqlite3) {
-        messageQueue.push(e);
-    } else {
+globalThis.onmessage = (e) => {
+    if (sqlite3 || initializationError) {
         handleMessage(e);
+    } else {
+        messageQueue.push(e);
     }
 };
 
 sqlite3InitModule().then(instance => {
     sqlite3 = instance;
-    while (messageQueue.length > 0) {
-        handleMessage(messageQueue.shift());
-    }
+}, error => {
+    initializationError = error?.message || "Could not initialize SQLite.";
+}).then(() => {
+    for (const message of messageQueue) handleMessage(message);
+    messageQueue.length = 0;
 });

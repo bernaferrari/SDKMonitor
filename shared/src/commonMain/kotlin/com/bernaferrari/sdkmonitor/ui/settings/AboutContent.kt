@@ -1,6 +1,5 @@
 package com.bernaferrari.sdkmonitor.ui.settings
 
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -161,7 +160,7 @@ fun AboutContent(
                     navigationIcon = {
                         if (onNavigateBack != null) {
                             IconButton(onClick = onNavigateBack) {
-                                Icon(MaterialSymbols.Filled.ArrowBack, contentDescription = s.cancel)
+                                Icon(MaterialSymbols.Filled.ArrowBack, contentDescription = s.back)
                             }
                         }
                     },
@@ -202,7 +201,7 @@ fun AboutContent(
             title = { Text(s.privacy) },
             text = { Text(s.privacyBody) },
             confirmButton = {
-                TextButton(onClick = { showPrivacyDialog = false }) { Text(s.cancel) }
+                TextButton(onClick = { showPrivacyDialog = false }) { Text(s.close) }
             },
         )
     }
@@ -387,7 +386,7 @@ private fun AboutLinkRow(
             )
         }
         Icon(
-             imageVector =
+            imageVector =
                 if (link.action is AboutAction.OpenUrl) {
                     MaterialSymbols.Filled.OpenInNew
                 } else {

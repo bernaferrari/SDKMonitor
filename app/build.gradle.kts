@@ -6,7 +6,6 @@ plugins {
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.ksp)
     alias(libs.plugins.compose)
-    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.koin.compiler)
 }
 
@@ -70,7 +69,6 @@ android {
         }
     }
 
-
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -87,9 +85,6 @@ android {
         }
     }
     namespace = "com.bernaferrari.sdkmonitor"
-    lint {
-        abortOnError = false
-    }
 }
 
 configurations.configureEach {
@@ -119,13 +114,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
 
-    // Navigation 3
-    implementation(libs.androidx.navigation3.runtime)
-    implementation(libs.androidx.navigation3.ui)
-    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
-    implementation(libs.kotlinx.serialization.core)
-    implementation(libs.compose.adaptive.navigation3)
-
     // Coil for image loading
     implementation(libs.coil.compose)
     implementation(libs.coil.core)
@@ -144,10 +132,6 @@ dependencies {
     ksp(libs.kotlin.metadata.jvm)
     annotationProcessor(libs.kotlin.metadata.jvm)
 
-    // Paging
-    implementation(libs.androidx.paging.runtime.ktx)
-    implementation(libs.androidx.paging.compose)
-
     // DataStore for Preferences
     implementation(libs.androidx.datastore.preferences)
 
@@ -155,7 +139,6 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
 
     // UI Utils
-    implementation(libs.androidx.palette.ktx)
     implementation(libs.material.kolor)
 
     // App Functions (Android system AI integration)
@@ -163,7 +146,7 @@ dependencies {
     ksp(libs.androidx.appfunctions.compiler)
 
     // Debugging
-    implementation(libs.nappier)
+    implementation(libs.kermit)
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.leakcanary)
 

@@ -32,7 +32,7 @@ object LogEntryLogic {
             versions
                 .filter { it.packageName in filteredPackageNames }
                 .groupBy { it.packageName }
-                .mapValues { (_, list) -> list.sortedBy { it.lastUpdateTime } }
+                .mapValues { (_, list) -> list.sortedWith(compareBy(TrackedVersion::lastUpdateTime, TrackedVersion::versionId)) }
 
         val logEntries = mutableListOf<LogEntry>()
 
@@ -48,7 +48,7 @@ object LogEntryLogic {
 
                 logEntries.add(
                     LogEntry(
-                        id = currentVersion.versionId.toLong(),
+                        id = currentVersion.versionId,
                         packageName = currentVersion.packageName,
                         appName = app.title,
                         oldSdk = previousVersion.targetSdk,

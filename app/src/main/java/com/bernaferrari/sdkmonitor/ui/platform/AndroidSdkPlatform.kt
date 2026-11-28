@@ -6,8 +6,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
@@ -28,8 +30,10 @@ fun rememberAndroidSdkStrings(): SdkStrings =
         analyticsSection = stringResource(R.string.analytics_section),
         appFilter = stringResource(R.string.app_filter),
         appearance = stringResource(R.string.appearance),
-        // The resource is "%d apps"; the shared UI writes the count itself, so it takes the word alone.
-        appsCount = stringResource(R.string.apps_count).replace("%d", "").trim(),
+        appsCount = stringResource(R.string.apps_label),
+        appCountLabel = { count -> pluralStringResource(R.plurals.apps_count, count, count) },
+        sdksLabel = stringResource(R.string.sdks_label),
+        close = stringResource(R.string.close),
         clearLogs = stringResource(R.string.clear_logs),
         colorStyle = stringResource(R.string.color_style),
         custom = stringResource(R.string.custom),
@@ -173,10 +177,11 @@ class AndroidAppIconProvider : AppIconProvider {
     ) {
         val context = LocalContext.current
         val appManager: AppManager = koinInject()
-        val icon by produceState<Any?>(initialValue = null, packageName) {
+        val iconRevision by appManager.iconRevision.collectAsStateWithLifecycle()
+        val icon by produceState<Any?>(initialValue = null, packageName, iconRevision) {
             value =
                 withContext(Dispatchers.IO) {
-                    appManager.getAppIconCached(packageName) ?: packageName
+                    appManager.getAppIconCached(packageName) ?: context.packageManager.defaultActivityIcon
                 }
         }
 

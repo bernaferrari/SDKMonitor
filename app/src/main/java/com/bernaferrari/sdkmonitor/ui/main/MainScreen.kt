@@ -44,7 +44,6 @@ fun MainScreen(
         onSortOptionChange = viewModel::updateSortOption,
         onAppClick = onNavigateToAppDetails,
         onRetry = viewModel::retryLoadApps,
-        onRefresh = viewModel::loadApps,
         contentModifier = modifier,
     )
 }

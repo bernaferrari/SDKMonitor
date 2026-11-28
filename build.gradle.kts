@@ -16,6 +16,7 @@ plugins {
 subprojects {
     apply(plugin = "com.diffplug.spotless")
     configure<com.diffplug.gradle.spotless.SpotlessExtension> {
+        providers.gradleProperty("spotlessBase").orNull?.let { ratchetFrom(it) }
         kotlin {
             target("**/*.kt")
             targetExclude("${layout.buildDirectory}/**/*.kt")

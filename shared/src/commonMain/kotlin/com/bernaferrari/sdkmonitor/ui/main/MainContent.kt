@@ -1,6 +1,5 @@
 package com.bernaferrari.sdkmonitor.ui.main
 
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,7 +58,7 @@ import com.bernaferrari.sdkmonitor.ui.main.components.MainAppCard
 import com.bernaferrari.sdkmonitor.ui.platform.sdkStrings
 import com.bernaferrari.sdkmonitor.ui.state.MainUiState
 
-private const val FastScrollerSectionThreshold = 8
+private const val FAST_SCROLLER_SECTION_THRESHOLD = 8
 
 @Composable
 fun MainContent(
@@ -75,7 +74,6 @@ fun MainContent(
     onSortOptionChange: (SortOption) -> Unit,
     onAppClick: (String) -> Unit,
     onRetry: () -> Unit,
-    onRefresh: () -> Unit = {},
     contentModifier: Modifier = Modifier,
 ) {
     val s = sdkStrings()
@@ -121,7 +119,7 @@ fun MainContent(
                             color = MaterialTheme.colorScheme.surfaceContainerHighest,
                         ) {
                             Text(
-                                text = "${uiState.filteredApps.size} ${s.appsCount}",
+                                text = s.appCountLabel(uiState.filteredApps.size),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.primary,
@@ -135,116 +133,209 @@ fun MainContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                TextField(
-                    value = searchQuery,
-                    onValueChange = onSearchQueryChange,
-                    modifier = Modifier.weight(1f),
-                    placeholder = { Text(s.searchApps, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)) },
-                    leadingIcon = { Icon(MaterialSymbols.Filled.Search, contentDescription = s.search, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)) },
-                    trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { onSearchQueryChange("") }) {
-                                Icon(MaterialSymbols.Filled.Clear, contentDescription = s.clear)
+                    TextField(
+                        value = searchQuery,
+                        onValueChange = onSearchQueryChange,
+                        modifier = Modifier.weight(1f),
+                        placeholder = { Text(s.searchApps, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)) },
+                        leadingIcon = {
+                            Icon(
+                                MaterialSymbols.Filled.Search,
+                                contentDescription = s.search,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                        trailingIcon = {
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { onSearchQueryChange("") }) {
+                                    Icon(MaterialSymbols.Filled.Clear, contentDescription = s.clear)
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 10.dp, bottomEnd = 10.dp),
+                        colors =
+                            TextFieldDefaults.colors(
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent,
+                                disabledIndicatorColor = Color.Transparent,
+                                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                            ),
+                    )
+
+                    Box {
+                        IconButton(
+                            onClick = { showFilterMenu = true },
+                            shape = RoundedCornerShape(10.dp),
+                            colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surface),
+                            modifier = Modifier.width(48.dp).height(56.dp),
+                        ) {
+                            Icon(
+                                imageVector =
+                                    when (appFilter) {
+                                        AppFilter.ALL_APPS -> MaterialSymbols.Filled.Apps
+                                        AppFilter.USER_APPS -> MaterialSymbols.Filled.InstallMobile
+                                        AppFilter.SYSTEM_APPS -> MaterialSymbols.Filled.Android
+                                    },
+                                contentDescription = s.appFilter,
+                            )
+                        }
+                        DropdownMenu(expanded = showFilterMenu, onDismissRequest = {
+                            showFilterMenu = false
+                        }, shape = RoundedCornerShape(12.dp), containerColor = MaterialTheme.colorScheme.surface) {
+                            Text(
+                                s.appFilter,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            )
+                            AppFilter.entries.forEach { filter ->
+                                val label =
+                                    when (filter) {
+                                        AppFilter.ALL_APPS -> s.allApps
+                                        AppFilter.USER_APPS -> s.userApps
+                                        AppFilter.SYSTEM_APPS -> s.systemApps
+                                    }
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            label,
+                                            fontWeight =
+                                                if (appFilter ==
+                                                    filter
+                                                ) {
+                                                    FontWeight.Bold
+                                                } else {
+                                                    FontWeight.Normal
+                                                },
+                                            color =
+                                                if (appFilter ==
+                                                    filter
+                                                ) {
+                                                    MaterialTheme.colorScheme.primary
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurface
+                                                },
+                                        )
+                                    },
+                                    onClick = {
+                                        onAppFilterChange(filter)
+                                        showFilterMenu = false
+                                    },
+                                )
                             }
                         }
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 10.dp, bottomEnd = 10.dp),
-                    colors = TextFieldDefaults.colors(
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        disabledIndicatorColor = Color.Transparent,
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                    ),
-                )
-
-                Box {
-                    IconButton(
-                        onClick = { showFilterMenu = true },
-                        shape = RoundedCornerShape(10.dp),
-                        colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surface),
-                        modifier = Modifier.width(48.dp).height(56.dp),
-                    ) {
-                        Icon(
-                            imageVector =
-                                when (appFilter) {
-                                    AppFilter.ALL_APPS -> MaterialSymbols.Filled.Apps
-                                    AppFilter.USER_APPS -> MaterialSymbols.Filled.InstallMobile
-                                    AppFilter.SYSTEM_APPS -> MaterialSymbols.Filled.Android
-                                },
-                            contentDescription = s.appFilter,
-                        )
                     }
-                    DropdownMenu(expanded = showFilterMenu, onDismissRequest = { showFilterMenu = false }, shape = RoundedCornerShape(12.dp), containerColor = MaterialTheme.colorScheme.surface) {
-                        Text(s.appFilter, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-                        AppFilter.entries.forEach { filter ->
-                            val label = when (filter) { AppFilter.ALL_APPS -> s.allApps; AppFilter.USER_APPS -> s.userApps; AppFilter.SYSTEM_APPS -> s.systemApps }
-                            DropdownMenuItem(
-                                text = { Text(label, fontWeight = if (appFilter == filter) FontWeight.Bold else FontWeight.Normal, color = if (appFilter == filter) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) },
-                                onClick = { onAppFilterChange(filter); showFilterMenu = false },
+
+                    Box {
+                        IconButton(
+                            onClick = { showSortMenu = true },
+                            shape = RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp, topEnd = 20.dp, bottomEnd = 20.dp),
+                            colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surface),
+                            modifier = Modifier.width(48.dp).height(56.dp),
+                        ) {
+                            Icon(sortOption.icon(), contentDescription = s.sortBy)
+                        }
+                        DropdownMenu(expanded = showSortMenu, onDismissRequest = {
+                            showSortMenu = false
+                        }, shape = RoundedCornerShape(12.dp), containerColor = MaterialTheme.colorScheme.surface) {
+                            Text(
+                                s.sortBy,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                             )
+                            SortOption.entries.forEach { option ->
+                                val label = if (option == SortOption.NAME) s.sortByName else s.sortBySdk
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            label,
+                                            fontWeight =
+                                                if (sortOption ==
+                                                    option
+                                                ) {
+                                                    FontWeight.Bold
+                                                } else {
+                                                    FontWeight.Normal
+                                                },
+                                            color =
+                                                if (sortOption ==
+                                                    option
+                                                ) {
+                                                    MaterialTheme.colorScheme.primary
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurface
+                                                },
+                                        )
+                                    },
+                                    onClick = {
+                                        onSortOptionChange(option)
+                                        showSortMenu = false
+                                    },
+                                )
+                            }
                         }
                     }
                 }
-
-                Box {
-                    IconButton(
-                        onClick = { showSortMenu = true },
-                        shape = RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp, topEnd = 20.dp, bottomEnd = 20.dp),
-                        colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surface),
-                        modifier = Modifier.width(48.dp).height(56.dp),
-                    ) {
-                        Icon(sortOption.icon(), contentDescription = null)
-                    }
-                    DropdownMenu(expanded = showSortMenu, onDismissRequest = { showSortMenu = false }, shape = RoundedCornerShape(12.dp), containerColor = MaterialTheme.colorScheme.surface) {
-                        Text(s.sortBy, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-                        SortOption.entries.forEach { option ->
-                            val label = if (option == SortOption.NAME) s.sortByName else s.sortBySdk
-                            DropdownMenuItem(
-                                text = { Text(label, fontWeight = if (sortOption == option) FontWeight.Bold else FontWeight.Normal, color = if (sortOption == option) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) },
-                                onClick = { onSortOptionChange(option); showSortMenu = false },
-                            )
-                        }
-                    }
-                }
-
-            }
             }
         }
 
         when (uiState) {
-            is MainUiState.Loading -> LoadingBody(isFirstSync, syncProgress, s)
-            is MainUiState.Error -> ErrorBody(message = uiState.message, retryLabel = s.retry, errorLabel = s.error, title = s.somethingWentWrong, onRetry = onRetry)
+            is MainUiState.Loading -> {
+                LoadingBody(isFirstSync, syncProgress, s)
+            }
+
+            is MainUiState.Error -> {
+                ErrorBody(
+                    message = uiState.message,
+                    retryLabel = s.retry,
+                    errorLabel = s.error,
+                    title = s.somethingWentWrong,
+                    onRetry = onRetry,
+                )
+            }
+
             is MainUiState.Success -> {
                 if (uiState.filteredApps.isEmpty()) {
                     EmptyBody(title = s.noAppsFound, subtitle = s.noAppsSubtitle)
                 } else {
-                    val groupedByName: List<Pair<String, List<AppVersion>>> = remember(uiState.filteredApps, sortOption, searchQuery) {
-                        if (sortOption == SortOption.NAME && searchQuery.isBlank()) {
-                            uiState.filteredApps
-                                .groupBy { app -> app.title.firstOrNull()?.uppercaseChar()?.let { char -> if (char.isLetter()) char.toString() else "#" } ?: "#" }
-                                .entries
-                                .sortedBy { entry -> entry.key }
-                                .map { entry -> entry.key to entry.value }
-                        } else {
-                            emptyList()
+                    val groupedByName: List<Pair<String, List<AppVersion>>> =
+                        remember(uiState.filteredApps, sortOption, searchQuery) {
+                            if (sortOption == SortOption.NAME && searchQuery.isBlank()) {
+                                uiState.filteredApps
+                                    .groupBy { app ->
+                                        app.title
+                                            .firstOrNull()
+                                            ?.uppercaseChar()
+                                            ?.let { char -> if (char.isLetter()) char.toString() else "#" }
+                                            ?: "#"
+                                    }.entries
+                                    .sortedBy { entry -> entry.key }
+                                    .map { entry -> entry.key to entry.value }
+                            } else {
+                                emptyList()
+                            }
                         }
-                    }
-                    val groupedBySdk: List<Pair<String, List<AppVersion>>> = remember(uiState.filteredApps, sortOption, searchQuery) {
-                        if (sortOption == SortOption.SDK && searchQuery.isBlank()) {
-                            uiState.filteredApps
-                                .groupBy { app -> "SDK ${app.sdkVersion}" }
-                                .entries
-                                .sortedByDescending { entry -> entry.key.removePrefix("SDK ").toIntOrNull() ?: 0 }
-                                .map { entry -> entry.key to entry.value }
-                        } else {
-                            emptyList()
+                    val groupedBySdk: List<Pair<String, List<AppVersion>>> =
+                        remember(uiState.filteredApps, sortOption, searchQuery) {
+                            if (sortOption == SortOption.SDK && searchQuery.isBlank()) {
+                                uiState.filteredApps
+                                    .groupBy { app -> "SDK ${app.sdkVersion}" }
+                                    .entries
+                                    .sortedByDescending { entry -> entry.key.removePrefix("SDK ").toIntOrNull() ?: 0 }
+                                    .map { entry -> entry.key to entry.value }
+                            } else {
+                                emptyList()
+                            }
                         }
-                    }
                     val groups: List<Pair<String, List<AppVersion>>> =
                         if (groupedByName.isNotEmpty()) groupedByName else groupedBySdk
-                    val showFastScroller = groups.size > FastScrollerSectionThreshold
+                    val showFastScroller = groups.size > FAST_SCROLLER_SECTION_THRESHOLD
                     Box(modifier = Modifier.fillMaxSize()) {
                         Row(modifier = Modifier.fillMaxSize()) {
                             LazyColumn(
@@ -331,7 +422,11 @@ private fun AppSectionHeader(
 }
 
 @Composable
-private fun LoadingBody(isFirstSync: Boolean, syncProgress: Float, strings: com.bernaferrari.sdkmonitor.ui.platform.SdkStrings) {
+private fun LoadingBody(
+    isFirstSync: Boolean,
+    syncProgress: Float,
+    strings: com.bernaferrari.sdkmonitor.ui.platform.SdkStrings,
+) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         if (isFirstSync && syncProgress in 0f..1f) {
             StatusLoading(title = strings.settingUpYourApps, body = strings.syncing, progress = syncProgress)

@@ -1,5 +1,6 @@
 package com.bernaferrari.sdkmonitor.domain.repository
 
+import com.bernaferrari.sdkmonitor.domain.AppFilter
 import com.bernaferrari.sdkmonitor.domain.AppVersion
 import com.bernaferrari.sdkmonitor.domain.LogEntry
 import com.bernaferrari.sdkmonitor.domain.TrackedApp
@@ -13,13 +14,21 @@ import kotlinx.coroutines.flow.Flow
 interface AppsRepository {
     fun getAppsFlow(): Flow<List<TrackedApp>>
 
+    suspend fun getTrackedPackages(): List<Pair<TrackedApp, TrackedVersion?>>
+
+    suspend fun applyPackageChanges(
+        apps: List<TrackedApp>,
+        versions: List<TrackedVersion>,
+        removedPackages: List<String>,
+    )
+
     fun getAppsWithVersions(): Flow<List<AppVersion>>
 
     fun getAppFromDatabase(packageName: String): Flow<TrackedApp?>
 
     fun getAppVersionHistory(packageName: String): Flow<List<AppVersion>>
 
-    fun getAppChangeLogs(): Flow<List<LogEntry>>
+    fun getAppChangeLogs(filter: AppFilter = AppFilter.ALL_APPS): Flow<List<LogEntry>>
 
     suspend fun clearAllLogs()
 

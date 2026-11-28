@@ -46,7 +46,7 @@ data class TrackedApp(
  * Platform-agnostic version row (maps from Room [Version] entity in commonMain).
  */
 data class TrackedVersion(
-    val versionId: Int,
+    val versionId: Long = 0,
     val versionCode: Long,
     val packageName: String,
     val versionName: String,
@@ -55,11 +55,10 @@ data class TrackedVersion(
 )
 
 data class UserPreferences(
-    val lightMode: Boolean = true,
     val appFilter: AppFilter = AppFilter.USER_APPS,
     val backgroundSync: Boolean = false,
     val orderBySdk: Boolean = false,
-    val syncInterval: String = "30m",
+    val syncInterval: String = com.bernaferrari.sdkmonitor.domain.logic.SyncInterval.DEFAULT,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val themePalette: ThemePalette = ThemePalette.DYNAMIC,
     val colorStyle: ColorStyle = ColorStyle.TONAL,
@@ -123,8 +122,7 @@ enum class ThemePalette(
     ;
 
     companion object {
-        fun fromToken(token: String?): ThemePalette? =
-            entries.firstOrNull { it.token == token?.lowercase() }
+        fun fromToken(token: String?): ThemePalette? = entries.firstOrNull { it.token == token?.lowercase() }
     }
 }
 

@@ -31,4 +31,9 @@ class ApiLevelTest {
         assertEquals((0..3).map(ApiLevel::latestMinus).toSet(), sdkLevels)
         assertTrue(MockDemoData.apps.count { it.sdkVersion == ApiLevel.latestMinus(3) } >= 3)
     }
+
+    @Test
+    fun missingApiLevelIsUnknown() {
+        assertEquals("Unknown", ApiLevel.versionName(0))
+    }
 }

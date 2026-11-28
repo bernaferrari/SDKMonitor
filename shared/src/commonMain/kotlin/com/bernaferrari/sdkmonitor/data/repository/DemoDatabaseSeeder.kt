@@ -15,13 +15,13 @@ import kotlin.time.Clock
  */
 @Suppress("UnusedReceiverParameter")
 suspend fun AppDatabase.resetDemoData() {
-    val appsDao = snapsDao()
+    val appsDao = appsDao()
     val versionsDao = versionsDao()
     val now = Clock.System.now().toEpochMilliseconds()
     versionsDao.deleteAllVersions()
     appsDao.deleteAllApps()
 
-    val repo = RoomAppsRepository(appsDao, versionsDao)
+    val repo = RoomAppsRepository(this)
     MockDemoData.apps.forEach { app ->
         val timeline = demoTimelineFor(app.packageName)
         repo.insertApp(
@@ -35,11 +35,10 @@ suspend fun AppDatabase.resetDemoData() {
         historicalVersionFor(app.packageName)?.let { historicalVersion ->
             repo.insertVersion(
                 TrackedVersion(
-                    versionId = "${app.packageName}-history".hashCode(),
                     versionCode = (app.versionCode - 2).coerceAtLeast(1),
                     packageName = app.packageName,
                     versionName = historicalVersion.versionName,
-                    lastUpdateTime = now - timeline.historicalAgeDays * DemoDayMillis,
+                    lastUpdateTime = now - timeline.historicalAgeDays * DEMO_DAY_MILLIS,
                     targetSdk = historicalVersion.targetSdk,
                 ),
             )
@@ -48,21 +47,19 @@ suspend fun AppDatabase.resetDemoData() {
         val olderSdk = (app.sdkVersion - 1).coerceAtLeast(21)
         repo.insertVersion(
             TrackedVersion(
-                versionId = "${app.packageName}-old".hashCode(),
                 versionCode = (app.versionCode - 1).coerceAtLeast(1),
                 packageName = app.packageName,
                 versionName = MockDemoData.previousVersionName(app.packageName),
-                lastUpdateTime = now - timeline.previousAgeDays * DemoDayMillis,
+                lastUpdateTime = now - timeline.previousAgeDays * DEMO_DAY_MILLIS,
                 targetSdk = olderSdk,
             ),
         )
         repo.insertVersion(
             TrackedVersion(
-                versionId = "${app.packageName}-cur".hashCode(),
                 versionCode = app.versionCode,
                 packageName = app.packageName,
                 versionName = app.versionName,
-                lastUpdateTime = now - timeline.currentAgeDays * DemoDayMillis,
+                lastUpdateTime = now - timeline.currentAgeDays * DEMO_DAY_MILLIS,
                 targetSdk = app.sdkVersion,
             ),
         )
@@ -84,12 +81,19 @@ private fun historicalVersionFor(packageName: String): DemoHistoricalVersion? =
     when (packageName) {
         // Every historical transition must also change target SDK, not just version name.
         "com.android.chrome" -> DemoHistoricalVersion("1.35.0", ApiLevel.latestMinus(3))
+
         "com.google.android.youtube" -> DemoHistoricalVersion("20.25.30", ApiLevel.latestMinus(3))
+
         "com.google.android.gm" -> DemoHistoricalVersion("2025.05.01", ApiLevel.latestMinus(2))
+
         "com.google.android.apps.maps" -> DemoHistoricalVersion("11.134.0", ApiLevel.latestMinus(3))
+
         "com.spotify.music" -> DemoHistoricalVersion("8.8.0", ApiLevel.latestMinus(4))
+
         "com.whatsapp" -> DemoHistoricalVersion("2.1.0", ApiLevel.latestMinus(3))
+
         "com.bernaferrari.sdkmonitor" -> DemoHistoricalVersion("2.0.0", ApiLevel.latestMinus(3))
+
         else -> null
     }
 
@@ -99,24 +103,78 @@ private fun historicalVersionFor(packageName: String): DemoHistoricalVersion? =
  */
 private fun demoTimelineFor(packageName: String): DemoTimeline =
     when (packageName) {
-        "com.bernaferrari.sdkmonitor" -> DemoTimeline(2, 61, 156)
-        "com.google.android.gms" -> DemoTimeline(1, 32, 120)
-        "com.android.vending" -> DemoTimeline(6, 43, 150)
-        "com.whatsapp" -> DemoTimeline(3, 38, 124)
-        "com.android.chrome" -> DemoTimeline(11, 52, 166)
-        "com.google.android.youtube" -> DemoTimeline(19, 78, 204)
-        "com.google.android.gm" -> DemoTimeline(33, 103, 258)
-        "com.google.android.apps.maps" -> DemoTimeline(48, 136, 312)
-        "com.spotify.music" -> DemoTimeline(73, 188, 410)
-        "com.discord" -> DemoTimeline(8, 55, 170)
-        "org.thoughtcrime.securesms" -> DemoTimeline(25, 89, 210)
-        "org.mozilla.firefox" -> DemoTimeline(41, 126, 270)
-        "com.instagram.android" -> DemoTimeline(67, 180, 360)
-        "com.twitter.android" -> DemoTimeline(112, 270, 480)
-        "com.nu.production" -> DemoTimeline(154, 365, 620)
-        "com.google.android.apps.photos" -> DemoTimeline(5, 46, 145)
-        "com.reddit.frontpage" -> DemoTimeline(14, 64, 185)
-        "com.linkedin.android" -> DemoTimeline(91, 230, 430)
+        "com.bernaferrari.sdkmonitor" -> {
+            DemoTimeline(2, 61, 156)
+        }
+
+        "com.google.android.gms" -> {
+            DemoTimeline(1, 32, 120)
+        }
+
+        "com.android.vending" -> {
+            DemoTimeline(6, 43, 150)
+        }
+
+        "com.whatsapp" -> {
+            DemoTimeline(3, 38, 124)
+        }
+
+        "com.android.chrome" -> {
+            DemoTimeline(11, 52, 166)
+        }
+
+        "com.google.android.youtube" -> {
+            DemoTimeline(19, 78, 204)
+        }
+
+        "com.google.android.gm" -> {
+            DemoTimeline(33, 103, 258)
+        }
+
+        "com.google.android.apps.maps" -> {
+            DemoTimeline(48, 136, 312)
+        }
+
+        "com.spotify.music" -> {
+            DemoTimeline(73, 188, 410)
+        }
+
+        "com.discord" -> {
+            DemoTimeline(8, 55, 170)
+        }
+
+        "org.thoughtcrime.securesms" -> {
+            DemoTimeline(25, 89, 210)
+        }
+
+        "org.mozilla.firefox" -> {
+            DemoTimeline(41, 126, 270)
+        }
+
+        "com.instagram.android" -> {
+            DemoTimeline(67, 180, 360)
+        }
+
+        "com.twitter.android" -> {
+            DemoTimeline(112, 270, 480)
+        }
+
+        "com.nu.production" -> {
+            DemoTimeline(154, 365, 620)
+        }
+
+        "com.google.android.apps.photos" -> {
+            DemoTimeline(5, 46, 145)
+        }
+
+        "com.reddit.frontpage" -> {
+            DemoTimeline(14, 64, 185)
+        }
+
+        "com.linkedin.android" -> {
+            DemoTimeline(91, 230, 430)
+        }
+
         else -> {
             val packageSeed = packageName.sumOf(Char::code).toLong()
             val currentAgeDays = 5L + packageSeed % 140L
@@ -129,8 +187,7 @@ private fun demoTimelineFor(packageName: String): DemoTimeline =
         }
     }
 
-private const val DemoDayMillis = 86_400_000L
+private const val DEMO_DAY_MILLIS = 86_400_000L
 
-fun AppDatabase.asRoomAppsRepository(
-    formatTimestamp: (Long) -> String = { it.toString() },
-): RoomAppsRepository = RoomAppsRepository(snapsDao(), versionsDao(), formatTimestamp)
+fun AppDatabase.asRoomAppsRepository(formatTimestamp: (Long) -> String = { it.toString() }): RoomAppsRepository =
+    RoomAppsRepository(this, formatTimestamp)

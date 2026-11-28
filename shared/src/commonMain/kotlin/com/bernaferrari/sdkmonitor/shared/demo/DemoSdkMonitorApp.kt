@@ -5,7 +5,6 @@
 
 package com.bernaferrari.sdkmonitor.shared.demo
 
-import com.bernaferrari.sdkmonitor.ui.icons.MaterialSymbols
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,12 +29,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalUriHandler
 import com.bernaferrari.sdkmonitor.data.repository.RoomAppsRepository
 import com.bernaferrari.sdkmonitor.domain.AppDetails
 import com.bernaferrari.sdkmonitor.domain.AppFilter
@@ -48,12 +47,13 @@ import com.bernaferrari.sdkmonitor.domain.ThemePalette
 import com.bernaferrari.sdkmonitor.domain.logic.AnalyticsLogic
 import com.bernaferrari.sdkmonitor.domain.logic.formatRelativeTimestamp
 import com.bernaferrari.sdkmonitor.ui.details.DetailsContent
+import com.bernaferrari.sdkmonitor.ui.icons.MaterialSymbols
 import com.bernaferrari.sdkmonitor.ui.insights.SdkInsights
 import com.bernaferrari.sdkmonitor.ui.logs.LogsContent
 import com.bernaferrari.sdkmonitor.ui.main.MainContent
 import com.bernaferrari.sdkmonitor.ui.platform.rememberComposeSdkStrings
-import com.bernaferrari.sdkmonitor.ui.settings.SettingsContent
 import com.bernaferrari.sdkmonitor.ui.settings.AboutContent
+import com.bernaferrari.sdkmonitor.ui.settings.SettingsContent
 import com.bernaferrari.sdkmonitor.ui.state.DetailsUiState
 import com.bernaferrari.sdkmonitor.ui.state.LogsUiState
 import com.bernaferrari.sdkmonitor.ui.state.MainUiState
@@ -67,10 +67,7 @@ import kotlin.time.Clock
  * components as Android; only the Room data source and unavailable system capabilities differ.
  */
 @Composable
-fun DemoSdkMonitorApp(
-    roomRepository: RoomAppsRepository,
-    showWebBanner: Boolean = false,
-) {
+fun DemoSdkMonitorApp(roomRepository: RoomAppsRepository) {
     val session = remember { DemoSessionState() }
     val uriHandler = LocalUriHandler.current
     val prefs by session.preferences.collectAsState()
@@ -81,16 +78,18 @@ fun DemoSdkMonitorApp(
     val appsFlow = remember(roomRepository) { roomRepository.getAppsWithVersions() }
     val allAppsOrNull by appsFlow.collectAsState<List<AppVersion>, List<AppVersion>?>(initial = null)
     val allApps = allAppsOrNull.orEmpty()
-    val filteredApps = remember(allApps, prefs, searchQuery, sortOption) {
-        AppListLogic.applyListPipeline(allApps, prefs.appFilter, sortOption, prefs.orderBySdk, searchQuery)
-    }
+    val filteredApps =
+        remember(allApps, prefs, searchQuery, sortOption) {
+            AppListLogic.applyListPipeline(allApps, prefs.appFilter, sortOption, prefs.orderBySdk, searchQuery)
+        }
     val logsOrNull by remember(roomRepository, prefs.appFilter) {
-        roomRepository.getChangeLogs(prefs.appFilter)
+        roomRepository.getAppChangeLogs(prefs.appFilter)
     }.collectAsState<List<LogEntry>, List<LogEntry>?>(initial = null)
     val logs = logsOrNull.orEmpty()
-    val (distribution, filteredForSdk) = remember(allApps, prefs.appFilter) {
-        AnalyticsLogic.sdkDistribution(allApps, prefs.appFilter)
-    }
+    val (distribution, filteredForSdk) =
+        remember(allApps, prefs.appFilter) {
+            AnalyticsLogic.sdkDistribution(allApps, prefs.appFilter)
+        }
     val settingsState =
         SettingsUiState(
             isLoading = false,
@@ -110,6 +109,7 @@ fun DemoSdkMonitorApp(
     SdkMonitorTheme(
         themeMode = prefs.themeMode,
         themePalette = prefs.themePalette,
+        colorStyle = prefs.colorStyle,
         strings = rememberComposeSdkStrings(),
         appIconProvider = DemoAppIconProvider,
     ) {
@@ -132,91 +132,97 @@ fun DemoSdkMonitorApp(
         ) {
             val modifier = Modifier.fillMaxSize()
             when {
-                tab == DemoDestination.Apps.index -> DemoListDetailScaffold(
-                    roomRepository = roomRepository,
-                    allApps = allApps,
-                    selectedPackage = selectedPackage,
-                    onSelectedPackageChange = { selectedPackage = it },
-                    showEmptyDetailState = true,
-                    modifier = modifier,
-                ) { selectedPackageName, onAppClick ->
-                    MainContent(
-                        uiState =
-                            if (allAppsOrNull == null) {
-                                MainUiState.Loading
-                            } else {
-                                MainUiState.Success(allApps, filteredApps, filteredApps.size)
-                            },
-                        searchQuery = searchQuery,
-                        appFilter = prefs.appFilter,
-                        sortOption = sortOption,
-                        selectedPackageName = selectedPackageName,
-                        onSearchQueryChange = session::setSearchQuery,
-                        onAppFilterChange = session::setAppFilter,
-                        onSortOptionChange = session::setSortOption,
-                        onAppClick = onAppClick,
-                        onRetry = {},
-                    )
+                tab == DemoDestination.Apps.index -> {
+                    DemoListDetailScaffold(
+                        roomRepository = roomRepository,
+                        allApps = allApps,
+                        selectedPackage = selectedPackage,
+                        onSelectedPackageChange = { selectedPackage = it },
+                        showEmptyDetailState = true,
+                        modifier = modifier,
+                    ) { selectedPackageName, onAppClick ->
+                        MainContent(
+                            uiState =
+                                if (allAppsOrNull == null) {
+                                    MainUiState.Loading
+                                } else {
+                                    MainUiState.Success(allApps, filteredApps, filteredApps.size)
+                                },
+                            searchQuery = searchQuery,
+                            appFilter = prefs.appFilter,
+                            sortOption = sortOption,
+                            selectedPackageName = selectedPackageName,
+                            onSearchQueryChange = session::setSearchQuery,
+                            onAppFilterChange = session::setAppFilter,
+                            onSortOptionChange = session::setSortOption,
+                            onAppClick = onAppClick,
+                            onRetry = {},
+                        )
+                    }
                 }
-                tab == DemoDestination.Logs.index -> DemoListDetailScaffold(
-                    roomRepository = roomRepository,
-                    allApps = allApps,
-                    selectedPackage = selectedPackage,
-                    onSelectedPackageChange = { selectedPackage = it },
-                    showEmptyDetailState = true,
-                    modifier = modifier,
-                ) { selectedPackageName, onAppClick ->
-                    LogsContent(
-                        uiState =
-                            if (logsOrNull == null) {
-                                LogsUiState.Loading
-                            } else {
-                                LogsUiState.Success(logs, logs.size)
+
+                tab == DemoDestination.Logs.index -> {
+                    DemoListDetailScaffold(
+                        roomRepository = roomRepository,
+                        allApps = allApps,
+                        selectedPackage = selectedPackage,
+                        onSelectedPackageChange = { selectedPackage = it },
+                        showEmptyDetailState = true,
+                        modifier = modifier,
+                    ) { selectedPackageName, onAppClick ->
+                        LogsContent(
+                            uiState =
+                                if (logsOrNull == null) {
+                                    LogsUiState.Loading
+                                } else {
+                                    LogsUiState.Success(logs, logs.size)
+                                },
+                            selectedPackageName = selectedPackageName,
+                            formatTime = ::demoLogDate,
+                            onLogClick = { onAppClick(it.packageName) },
+                            onRetry = {},
+                            insights = {
+                                SdkInsights(
+                                    state = settingsState,
+                                    onAppFilterChange = session::setAppFilter,
+                                    onAppClick = onAppClick,
+                                )
                             },
-                        selectedPackageName = selectedPackageName,
-                        formatTime = ::demoLogDate,
-                        onLogClick = { onAppClick(it.packageName) },
-                        onRetry = {},
-                        insights = {
-                            SdkInsights(
-                                state = settingsState,
-                                onAppFilterChange = session::setAppFilter,
-                                onAppClick = onAppClick,
+                        )
+                    }
+                }
+
+                else -> {
+                    DemoListDetailScaffold(
+                        roomRepository = roomRepository,
+                        allApps = allApps,
+                        selectedPackage = selectedPackage,
+                        onSelectedPackageChange = { selectedPackage = it },
+                        showEmptyDetailState = false,
+                        modifier = modifier,
+                        aboutContent = { onNavigateBack, isDualPane ->
+                            AboutContent(
+                                appName = "SDK Monitor",
+                                versionName = "2.1",
+                                onNavigateBack = if (isDualPane) null else onNavigateBack,
+                                showTopBar = !isDualPane,
+                                onOpenUrl = uriHandler::openUri,
+                                onContact = { uriHandler.openUri("mailto:bernaferrari2+sdkmonitor@gmail.com") },
                             )
                         },
-                    )
-                }
-                else -> DemoListDetailScaffold(
-                    roomRepository = roomRepository,
-                    allApps = allApps,
-                    selectedPackage = selectedPackage,
-                    onSelectedPackageChange = { selectedPackage = it },
-                    showEmptyDetailState = false,
-                    modifier = modifier,
-                    aboutContent = { onNavigateBack, isDualPane ->
-                        AboutContent(
-                            appName = "SDK Monitor",
-                            versionName = "2.1",
-                            onNavigateBack = if (isDualPane) null else onNavigateBack,
-                            showTopBar = !isDualPane,
-                            onOpenUrl = uriHandler::openUri,
-                            onContact = { uriHandler.openUri("mailto:bernaferrari2+sdkmonitor@gmail.com") },
+                    ) { selectedPackageName, onAppClick ->
+                        SettingsContent(
+                            uiState = settingsState,
+                            appVersionLabel = "SDK Monitor",
+                            availableThemePalettes = ThemePalette.entries.filterNot { it == ThemePalette.DYNAMIC },
+                            onThemeModeChange = session::setThemeMode,
+                            onThemePaletteChange = session::setThemePalette,
+                            onColorStyleChange = session::setColorStyle,
+                            onClearError = {},
+                            onNavigateToAbout = { selectedPackage = ABOUT_DESTINATION_KEY },
+                            isAboutSelected = selectedPackageName == ABOUT_DESTINATION_KEY,
                         )
-                    },
-                ) { selectedPackageName, onAppClick ->
-                    SettingsContent(
-                        uiState = settingsState,
-                        appVersionLabel = "SDK Monitor",
-                        availableThemePalettes = ThemePalette.entries.filterNot { it == ThemePalette.DYNAMIC },
-                        onThemeModeChange = session::setThemeMode,
-                        onThemePaletteChange = session::setThemePalette,
-                        onColorStyleChange = session::setColorStyle,
-                        onBackgroundSyncToggle = {},
-                        onSetSyncInterval = { _, _ -> },
-                        onClearError = {},
-                        onNavigateToAbout = { selectedPackage = AboutDestinationKey },
-                        isAboutSelected = selectedPackageName == AboutDestinationKey,
-                    )
+                    }
                 }
             }
         }
@@ -279,21 +285,37 @@ private fun DemoListDetailScaffold(
                     Unit
                 }
                 when {
-                    selectedPackage == null && showEmptyDetailState -> EmptyDetailState()
-                    selectedPackage == null -> Unit
-                    selectedPackage == AboutDestinationKey && aboutContent != null ->
+                    selectedPackage == null && showEmptyDetailState -> {
+                        EmptyDetailState()
+                    }
+
+                    selectedPackage == null -> {
+                        Unit
+                    }
+
+                    selectedPackage == ABOUT_DESTINATION_KEY && aboutContent != null -> {
                         aboutContent(navigateBack, isDualPane)
-                    details == null -> DetailsContent(
-                        uiState = DetailsUiState.Error("App not found"),
-                        onRetry = { onSelectedPackageChange(null) },
-                    )
-                    else -> DetailsContent(
-                        uiState = DetailsUiState.Success(details, versions),
-                        onRetry = { onSelectedPackageChange(null) },
-                        onNavigateBack = if (isDualPane) null else {
-                            navigateBack
-                        },
-                    )
+                    }
+
+                    details == null -> {
+                        DetailsContent(
+                            uiState = DetailsUiState.Error("App not found"),
+                            onRetry = { onSelectedPackageChange(null) },
+                        )
+                    }
+
+                    else -> {
+                        DetailsContent(
+                            uiState = DetailsUiState.Success(details, versions),
+                            onRetry = { onSelectedPackageChange(null) },
+                            onNavigateBack =
+                                if (isDualPane) {
+                                    null
+                                } else {
+                                    navigateBack
+                                },
+                        )
+                    }
                 }
             }
         },
@@ -301,7 +323,7 @@ private fun DemoListDetailScaffold(
     )
 }
 
-private const val AboutDestinationKey = "about"
+private const val ABOUT_DESTINATION_KEY = "about"
 
 @Composable
 private fun EmptyDetailState() {
@@ -324,8 +346,7 @@ private fun EmptyDetailState() {
     }
 }
 
-private fun demoLogDate(timestamp: Long): String =
-    formatRelativeTimestamp(timestamp, Clock.System.now().toEpochMilliseconds())
+private fun demoLogDate(timestamp: Long): String = formatRelativeTimestamp(timestamp, Clock.System.now().toEpochMilliseconds())
 
 private enum class DemoDestination(
     val index: Int,
@@ -338,7 +359,10 @@ private enum class DemoDestination(
     Settings(2, "Settings", MaterialSymbols.Filled.Settings, MaterialSymbols.Outlined.Settings),
 }
 
-private fun detailsFromRoom(allApps: List<AppVersion>, packageName: String): AppDetails? {
+private fun detailsFromRoom(
+    allApps: List<AppVersion>,
+    packageName: String,
+): AppDetails? {
     val app = allApps.find { it.packageName == packageName } ?: return null
     return AppDetails(
         packageName = app.packageName,

@@ -33,7 +33,6 @@ fun LogsScreen(
         formatTime = { ts -> ts.convertTimestampToDate(context) },
         onLogClick = { onNavigateToAppDetails(it.packageName) },
         onRetry = viewModel::refreshLogs,
-        onRefresh = viewModel::refreshLogs,
         contentModifier = modifier,
         insights = {
             SdkInsights(

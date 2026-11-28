@@ -36,6 +36,7 @@ object AppListLogic {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return apps
         val needle = normalize(trimmed)
+        if (needle.isEmpty()) return apps
         return apps.filter { app ->
             normalize(app.title).contains(needle) ||
                 normalize(app.packageName).contains(needle)

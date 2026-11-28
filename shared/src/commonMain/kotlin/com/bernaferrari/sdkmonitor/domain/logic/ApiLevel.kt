@@ -24,6 +24,9 @@ object ApiLevel {
 
     fun versionName(api: Int): String =
         when (api) {
+            in Int.MIN_VALUE..0 -> "Unknown"
+            1 -> "Android 1.0"
+            2 -> "Android 1.1"
             3 -> "Cupcake"
             4 -> "Donut"
             5, 6, 7 -> "Eclair"

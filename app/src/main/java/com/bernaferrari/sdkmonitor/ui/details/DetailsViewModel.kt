@@ -7,74 +7,43 @@ import com.bernaferrari.sdkmonitor.R
 import com.bernaferrari.sdkmonitor.core.AppManager
 import com.bernaferrari.sdkmonitor.domain.repository.AppsRepository
 import com.bernaferrari.sdkmonitor.ui.state.DetailsUiState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
 
 @KoinViewModel
 class DetailsViewModel(
-        private val appsRepository: AppsRepository,
-        private val appManager: AppManager,
-        private val context: Context,
-    ) : ViewModel() {
-        private val _uiState = MutableStateFlow<DetailsUiState>(DetailsUiState.Loading)
-        val uiState: StateFlow<DetailsUiState> = _uiState.asStateFlow()
+    private val appsRepository: AppsRepository,
+    private val appManager: AppManager,
+    private val context: Context,
+) : ViewModel() {
+    private val _uiState = MutableStateFlow<DetailsUiState>(DetailsUiState.Loading)
+    val uiState = _uiState.asStateFlow()
+    private var load: Job? = null
 
-        /**
-         * Loads details for a specific app by its package name
-         */
-        fun loadAppDetails(packageName: String) {
+    fun loadAppDetails(packageName: String) {
+        load?.cancel()
+        _uiState.value = DetailsUiState.Loading
+        load =
             viewModelScope.launch {
-                try {
-                    // Set loading state
-                    _uiState.value = DetailsUiState.Loading
-
-                    // Get app from repository
-                    val app = appsRepository.getApp(packageName)
-
-                    // If app exists, fetch its versions and create AppDetails
-                    if (app != null) {
-    val versions = appsRepository.getAppVersions(packageName)
-                        val appDetails = appManager.getAppDetails(packageName)
-                        val appVersionList = versions.map { it.toAppVersion(appDetails, context) }
-
-                        _uiState.value =
-                            DetailsUiState.Success(
-                                appDetails = appDetails,
-                                versions = appVersionList,
-                            )
-                    } else {
-                        // If app doesn't exist in database, try to get it from package manager
-                        val packageInfo = appManager.getPackageInfo(packageName)
-                        if (packageInfo != null) {
-                            val appDetails = appManager.getAppDetails(packageName)
-
-                            // Update UI state with success but empty version history
-                            _uiState.value =
-                                DetailsUiState.Success(
-                                    appDetails = appDetails,
-                                    versions = emptyList(),
-                                )
+                appsRepository
+                    .getVersionsForPackage(packageName)
+                    .map { versions ->
+                        val details = appManager.getAppDetails(packageName)
+                        if (details == null) {
+                            DetailsUiState.Error(context.getString(R.string.app_not_found))
                         } else {
-                            // App not found anywhere
-                            _uiState.value =
-                                DetailsUiState.Error(context.getString(R.string.app_not_found))
+                            DetailsUiState.Success(details, versions.map { it.toAppVersion(details, context) })
                         }
-                    }
-                } catch (e: Exception) {
-                    // Handle any errors
-                    _uiState.value =
-                        DetailsUiState.Error(e.message ?: context.getString(R.string.unknown_error))
-                }
+                    }.catch { e ->
+                        _uiState.value = DetailsUiState.Error(e.message ?: context.getString(R.string.unknown_error))
+                    }.collect { _uiState.value = it }
             }
-        }
-
-        /**
-         * Refreshes the app details
-         */
-        fun refreshDetails(packageName: String) {
-            loadAppDetails(packageName)
-        }
     }
+
+    fun refreshDetails(packageName: String) = loadAppDetails(packageName)
+}

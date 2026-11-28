@@ -18,6 +18,8 @@ npx screenshot-studio export --locale en-US
 npx screenshot-studio check                     # fast check after each edit
 ```
 
+Run `npx screenshot-studio recapture` in this directory before running the Fastlane store checks on a fresh checkout. It builds the capture app, takes the current screenshots, and exports the galleries and asset manifests.
+
 ## README art and the web share image
 
 Every image the README shows (`en-US/readme/*.jpg`) and the web demo's share image

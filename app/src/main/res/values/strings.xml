@@ -95,7 +95,10 @@
     <string name="this_year">This year</string>
 
     <!-- Main Screen -->
-    <string name="apps_count">%d apps</string>
+    <plurals name="apps_count">
+        <item quantity="one">%d app</item>
+        <item quantity="other">%d apps</item>
+    </plurals>
     <string name="search_apps_hint">Search apps…</string>
     <string name="clear_search">Clear search</string>
     <string name="filter_apps">Filter apps</string>
@@ -268,4 +271,9 @@
     <string name="notifications_help_background_sync">Notifications help keep your apps updated in the background</string>
     <string name="allow_notifications">Allow Notifications</string>
 
+    <string name="apps_label">apps</string>
+    <string name="sdks_label">SDKs</string>
+    <string name="sdk_change_channel">SDK changes</string>
+    <string name="sdk_change_channel_description">Notifications for changes to app target SDKs</string>
+    <string name="sdk_change_notification">Target SDK %1$d → %2$d</string>
 </resources>

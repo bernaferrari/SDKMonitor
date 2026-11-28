@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -63,7 +64,6 @@ fun LogsContent(
     formatTime: (Long) -> String = { "" },
     onLogClick: (LogEntry) -> Unit,
     onRetry: () -> Unit,
-    onRefresh: () -> Unit = {},
     contentModifier: Modifier = Modifier,
     insights: (@Composable () -> Unit)? = null,
 ) {
@@ -80,19 +80,27 @@ fun LogsContent(
         },
     ) { paddingValues ->
         when (uiState) {
-            is LogsUiState.Loading -> LoadingState(Modifier.fillMaxSize().padding(paddingValues))
+            is LogsUiState.Loading -> {
+                LoadingState(Modifier.fillMaxSize().padding(paddingValues))
+            }
 
-            is LogsUiState.Error -> ErrorState(uiState.message, Modifier.fillMaxSize().padding(paddingValues))
+            is LogsUiState.Error -> {
+                ErrorState(uiState.message, onRetry, Modifier.fillMaxSize().padding(paddingValues))
+            }
 
             is LogsUiState.Success -> {
-                if (uiState.logs.isEmpty()) {
-                    EmptyLogsState(s.noLogsYet, s.noLogsSubtitle, Modifier.fillMaxSize().padding(paddingValues))
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize().padding(paddingValues),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp),
-                    ) {
-                        if (insights != null) item(key = "insights") { insights() }
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().padding(paddingValues),
+                    contentPadding =
+                        androidx.compose.foundation.layout
+                            .PaddingValues(bottom = 16.dp),
+                ) {
+                    if (insights != null) item(key = "insights") { insights() }
+                    if (uiState.logs.isEmpty()) {
+                        item(key = "empty") {
+                            EmptyLogsState(s.noLogsYet, s.noLogsSubtitle, Modifier.fillMaxWidth())
+                        }
+                    } else {
                         item(key = "summary") { ChangeSummary(uiState.logs) }
                         uiState.logs.groupBy { formatTime(it.timestamp) }.forEach { (period, logs) ->
                             item(key = "header_$period") {
@@ -116,7 +124,10 @@ fun LogsContent(
 }
 
 @Composable
-private fun LogPeriodHeader(period: String, count: Int) {
+private fun LogPeriodHeader(
+    period: String,
+    count: Int,
+) {
     Row(
         modifier =
             Modifier
@@ -130,10 +141,21 @@ private fun LogPeriodHeader(period: String, count: Int) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(MaterialSymbols.Filled.History, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+        Icon(
+            MaterialSymbols.Filled.History,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.primary,
+        )
         Text(period, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)) {
-            Text(count.toString(), modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text(
+                count.toString(),
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }
@@ -147,15 +169,29 @@ private fun LoadingState(modifier: Modifier) {
 }
 
 @Composable
-private fun ErrorState(message: String, modifier: Modifier) {
+private fun ErrorState(
+    message: String,
+    onRetry: () -> Unit,
+    modifier: Modifier,
+) {
     val s = sdkStrings()
     Box(modifier, contentAlignment = Alignment.Center) {
-        StatusMessage(icon = MaterialSymbols.Filled.Warning, title = s.oopsSomethingWentWrong, body = message, tone = StatusTone.Error)
+        StatusMessage(
+            icon = MaterialSymbols.Filled.Warning,
+            title = s.oopsSomethingWentWrong,
+            body = message,
+            tone = StatusTone.Error,
+            action = { Button(onClick = onRetry) { Text(s.retry) } },
+        )
     }
 }
 
 @Composable
-private fun EmptyLogsState(title: String, subtitle: String, modifier: Modifier) {
+private fun EmptyLogsState(
+    title: String,
+    subtitle: String,
+    modifier: Modifier,
+) {
     Box(modifier, contentAlignment = Alignment.Center) {
         StatusMessage(icon = MaterialSymbols.Filled.History, title = title, body = subtitle)
     }
@@ -198,7 +234,12 @@ private fun ChangeSummary(logs: List<LogEntry>) {
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
-                        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                        )
                     }
                 }
             }

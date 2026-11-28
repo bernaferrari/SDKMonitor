@@ -46,6 +46,7 @@ import com.bernaferrari.sdkmonitor.ui.components.SdkSeal
 import com.bernaferrari.sdkmonitor.ui.components.StatusMessage
 import com.bernaferrari.sdkmonitor.ui.icons.MaterialSymbols
 import com.bernaferrari.sdkmonitor.ui.platform.SdkStrings
+import com.bernaferrari.sdkmonitor.ui.platform.apiContentColor
 import com.bernaferrari.sdkmonitor.ui.platform.apiToComposeColor
 import com.bernaferrari.sdkmonitor.ui.platform.apiToVersionName
 import com.bernaferrari.sdkmonitor.ui.platform.sdkStrings
@@ -97,7 +98,7 @@ fun SdkAnalyticsCard(
                         )
                         AnalyticsStat(
                             value = sdkDistribution.size.toString(),
-                            label = "SDKs",
+                            label = s.sdksLabel,
                             containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                             contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                         )
@@ -262,7 +263,7 @@ private fun SdkLegendItem(
                 text = item.sdkVersion.apiToVersionName(),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = color,
+                color = item.sdkVersion.apiContentColor(),
                 maxLines = 1,
             )
             Text(

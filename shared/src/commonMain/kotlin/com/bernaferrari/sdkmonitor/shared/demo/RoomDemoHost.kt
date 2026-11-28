@@ -28,17 +28,14 @@ import com.bernaferrari.sdkmonitor.data.source.local.AppDatabase
 import com.bernaferrari.sdkmonitor.domain.logic.formatRelativeTimestamp
 import com.bernaferrari.sdkmonitor.shared.resources.Res
 import com.bernaferrari.sdkmonitor.shared.resources.room_failed
-import kotlin.time.Clock
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Clock
 
 /**
  * Opens Room ([commonMain] [AppDatabase]), refreshes its disposable mock rows, runs UI on live data.
  */
 @Composable
-fun RoomDemoHost(
-    createDatabase: () -> AppDatabase,
-    showWebBanner: Boolean = false,
-) {
+fun RoomDemoHost(createDatabase: () -> AppDatabase) {
     var repository by remember { mutableStateOf<RoomAppsRepository?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -64,6 +61,7 @@ fun RoomDemoHost(
                 Text(stringResource(Res.string.room_failed, error.orEmpty()))
             }
         }
+
         repository == null -> {
             Box(
                 Modifier
@@ -90,10 +88,10 @@ fun RoomDemoHost(
                 }
             }
         }
+
         else -> {
             DemoSdkMonitorApp(
                 roomRepository = repository!!,
-                showWebBanner = showWebBanner,
             )
         }
     }

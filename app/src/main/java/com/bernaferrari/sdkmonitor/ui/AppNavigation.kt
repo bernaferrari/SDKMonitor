@@ -2,7 +2,6 @@
 
 package com.bernaferrari.sdkmonitor.ui
 
-import com.bernaferrari.sdkmonitor.ui.icons.MaterialSymbols
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,8 +22,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,45 +32,38 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.runtime.rememberNavBackStack
-import androidx.navigation3.ui.NavDisplay
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.bernaferrari.sdkmonitor.R
 import com.bernaferrari.sdkmonitor.ui.details.DetailsScreen
+import com.bernaferrari.sdkmonitor.ui.icons.MaterialSymbols
 import com.bernaferrari.sdkmonitor.ui.logs.LogsScreen
 import com.bernaferrari.sdkmonitor.ui.main.MainScreen
+import com.bernaferrari.sdkmonitor.ui.main.MainViewModel
 import com.bernaferrari.sdkmonitor.ui.settings.AboutScreen
 import com.bernaferrari.sdkmonitor.ui.settings.SettingsScreen
 import kotlinx.coroutines.launch
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun AppNavigation(
     modifier: Modifier = Modifier,
-    initialPackageName: String? = null,
+    pendingPackageName: String?,
+    onPackageOpened: (String) -> Unit,
 ) {
-    // Navigation 3 back stack
-    val backStack = rememberNavBackStack(MainTab)
+    var currentTab by rememberSaveable { mutableStateOf(BottomNavItem.Main) }
+    val tabState = rememberSaveableStateHolder()
+    val mainViewModel: MainViewModel = koinViewModel()
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { mainViewModel.loadApps() }
 
-    // Track current tab for bottom navigation highlighting
-    val currentTab = backStack.lastOrNull { it is MainTab || it is LogsTab || it is SettingsTab } ?: MainTab
-
-    val bottomNavItems =
-        listOf(
-            BottomNavItem.Main,
-            BottomNavItem.Logs,
-            BottomNavItem.Settings,
-        )
+    LaunchedEffect(pendingPackageName) {
+        if (pendingPackageName != null) currentTab = BottomNavItem.Main
+    }
 
     NavigationSuiteScaffold(
         navigationSuiteItems = {
-            bottomNavItems.forEach { item ->
-                val isSelected =
-                    when (item) {
-                        BottomNavItem.Main -> currentTab is MainTab
-                        BottomNavItem.Logs -> currentTab is LogsTab
-                        BottomNavItem.Settings -> currentTab is SettingsTab
-                    }
+            BottomNavItem.entries.forEach { item ->
+                val isSelected = item == currentTab
                 item(
                     icon = {
                         // Filled when selected, outlined otherwise, as M3 navigation asks.
@@ -81,101 +74,49 @@ fun AppNavigation(
                     },
                     label = { Text(stringResource(item.label)) },
                     selected = isSelected,
-                    onClick = {
-                        // Clear back stack and navigate to new tab
-                        val targetTab: NavKey =
-                            when (item) {
-                                BottomNavItem.Main -> MainTab
-                                BottomNavItem.Logs -> LogsTab
-                                BottomNavItem.Settings -> SettingsTab
-                            }
-                        if (currentTab != targetTab) {
-                            backStack.clear()
-                            backStack.add(targetTab)
-                        }
-                    },
+                    onClick = { currentTab = item },
                 )
             }
         },
         modifier = modifier,
     ) {
-        NavDisplay(
-            backStack = backStack,
-            onBack = { backStack.removeLastOrNull() },
-            modifier = Modifier.fillMaxSize(),
-            entryProvider =
-                entryProvider {
-                    entry<MainTab> {
-                        MainScreenWithListDetail(
-                            appStartupPackageName = initialPackageName,
-                            onNavigateToDetails = { packageName ->
-                                backStack.add(AppDetails(packageName))
-                            },
-                        )
-                    }
-                    entry<LogsTab> {
-                        LogsScreenWithListDetail(
-                            onNavigateToDetails = { packageName ->
-                                backStack.add(AppDetails(packageName))
-                            },
-                        )
-                    }
-                    entry<SettingsTab> {
-                        SettingsScreenWithListDetail(
-                            onNavigateToDetails = { packageName ->
-                                backStack.add(AppDetails(packageName))
-                            },
-                            onNavigateToAbout = {
-                                backStack.add(About)
-                            },
-                        )
-                    }
-                    entry<AppDetails> { key ->
-                        DetailsScreen(
-                            packageName = key.packageName,
-                            onNavigateBack = {
-                                backStack.removeLastOrNull()
-                            },
-                            isTabletSize = isTablet(),
-                        )
-                    }
-                    entry<About> {
-                        AboutScreen(
-                            onNavigateBack = {
-                                backStack.removeLastOrNull()
-                            },
-                            isTabletSize = isTablet(),
-                        )
-                    }
-                },
-        )
+        tabState.SaveableStateProvider(currentTab.name) {
+            when (currentTab) {
+                BottomNavItem.Main -> {
+                    MainScreenWithListDetail(
+                        pendingPackageName = pendingPackageName,
+                        onPackageOpened = onPackageOpened,
+                    )
+                }
+
+                BottomNavItem.Logs -> {
+                    LogsScreenWithListDetail()
+                }
+
+                BottomNavItem.Settings -> {
+                    SettingsScreenWithListDetail()
+                }
+            }
+        }
     }
 }
 
 @Composable
 private fun MainScreenWithListDetail(
     modifier: Modifier = Modifier,
-    appStartupPackageName: String?,
-    onNavigateToDetails: (String) -> Unit,
+    pendingPackageName: String?,
+    onPackageOpened: (String) -> Unit,
 ) {
     val listDetailNavigator = rememberListDetailPaneScaffoldNavigator<String>()
     val scope = rememberCoroutineScope()
-    var startupDeepLinkApplied by remember { mutableStateOf(false) }
 
-    LaunchedEffect(listDetailNavigator, appStartupPackageName) {
-        // Only apply the startup deep link if appStartupPackageName is present
-        // and it hasn't been applied for the current active state of this screen.
-        if (!appStartupPackageName.isNullOrEmpty() && !startupDeepLinkApplied) {
-            val currentDestination = listDetailNavigator.currentDestination
-            // Navigate only if not already on the correct detail item and pane.
-            if (currentDestination?.contentKey != appStartupPackageName ||
-                currentDestination.pane != ListDetailPaneScaffoldRole.Detail
-            ) {
-                listDetailNavigator.navigateTo(
-                    ListDetailPaneScaffoldRole.Detail,
-                    appStartupPackageName,
-                )
+    LaunchedEffect(pendingPackageName) {
+        if (pendingPackageName != null) {
+            val destination = listDetailNavigator.currentDestination
+            if (destination?.contentKey != pendingPackageName || destination.pane != ListDetailPaneScaffoldRole.Detail) {
+                listDetailNavigator.navigateTo(ListDetailPaneScaffoldRole.Detail, pendingPackageName)
             }
+            onPackageOpened(pendingPackageName)
         }
     }
 
@@ -216,10 +157,7 @@ private fun MainScreenWithListDetail(
 }
 
 @Composable
-private fun LogsScreenWithListDetail(
-    modifier: Modifier = Modifier,
-    onNavigateToDetails: (String) -> Unit,
-) {
+private fun LogsScreenWithListDetail(modifier: Modifier = Modifier) {
     val listDetailNavigator = rememberListDetailPaneScaffoldNavigator<String>()
     val scope = rememberCoroutineScope()
 
@@ -260,17 +198,14 @@ private fun LogsScreenWithListDetail(
 }
 
 @Composable
-private fun SettingsScreenWithListDetail(
-    modifier: Modifier = Modifier,
-    onNavigateToDetails: (String) -> Unit,
-    onNavigateToAbout: () -> Unit,
-) {
+private fun SettingsScreenWithListDetail(modifier: Modifier = Modifier) {
     val listDetailNavigator = rememberListDetailPaneScaffoldNavigator<String>()
     val scope = rememberCoroutineScope()
     // Side by side, About fills the detail pane until something else is opened, so it is never blank.
     val selected = listDetailNavigator.currentDestination?.contentKey
-    val twoPanes = listDetailNavigator.scaffoldValue[ListDetailPaneScaffoldRole.Detail] == PaneAdaptedValue.Expanded &&
-        listDetailNavigator.scaffoldValue[ListDetailPaneScaffoldRole.List] == PaneAdaptedValue.Expanded
+    val twoPanes =
+        listDetailNavigator.scaffoldValue[ListDetailPaneScaffoldRole.Detail] == PaneAdaptedValue.Expanded &&
+            listDetailNavigator.scaffoldValue[ListDetailPaneScaffoldRole.List] == PaneAdaptedValue.Expanded
     val showsAbout = selected == "about" || (selected == null && twoPanes)
 
     NavigableListDetailPaneScaffold(
@@ -279,14 +214,6 @@ private fun SettingsScreenWithListDetail(
             AnimatedPane {
                 SettingsScreen(
                     isAboutSelected = showsAbout,
-                    onNavigateToAppDetails = { packageName ->
-                        scope.launch {
-                            listDetailNavigator.navigateTo(
-                                ListDetailPaneScaffoldRole.Detail,
-                                packageName,
-                            )
-                        }
-                    },
                     onNavigateToAbout = {
                         scope.launch {
                             listDetailNavigator.navigateTo(
@@ -300,7 +227,7 @@ private fun SettingsScreenWithListDetail(
         },
         detailPane = {
             AnimatedPane {
-                when (val contentKey = listDetailNavigator.currentDestination?.contentKey) {
+                when (listDetailNavigator.currentDestination?.contentKey) {
                     "about" -> {
                         AboutScreen(
                             onNavigateBack = {
@@ -312,18 +239,8 @@ private fun SettingsScreenWithListDetail(
                         )
                     }
 
-                    null -> AboutScreen(isTabletSize = isTablet())
-
                     else -> {
-                        DetailsScreen(
-                            packageName = contentKey,
-                            onNavigateBack = {
-                                scope.launch {
-                                    listDetailNavigator.navigateBack()
-                                }
-                            },
-                            isTabletSize = isTablet(),
-                        )
+                        AboutScreen(isTabletSize = isTablet())
                     }
                 }
             }
@@ -364,14 +281,12 @@ fun isTablet(): Boolean {
     return widthDp >= 600.dp
 }
 
-private sealed class BottomNavItem(
+private enum class BottomNavItem(
     val icon: ImageVector,
     val outlinedIcon: ImageVector,
     val label: Int,
 ) {
-    data object Main : BottomNavItem(MaterialSymbols.Filled.Apps, MaterialSymbols.Outlined.Apps, R.string.main_title)
-
-    data object Logs : BottomNavItem(MaterialSymbols.Filled.History, MaterialSymbols.Outlined.History, R.string.logs_title)
-
-    data object Settings : BottomNavItem(MaterialSymbols.Filled.Settings, MaterialSymbols.Outlined.Settings, R.string.settings_title)
+    Main(MaterialSymbols.Filled.Apps, MaterialSymbols.Outlined.Apps, R.string.main_title),
+    Logs(MaterialSymbols.Filled.History, MaterialSymbols.Outlined.History, R.string.logs_title),
+    Settings(MaterialSymbols.Filled.Settings, MaterialSymbols.Outlined.Settings, R.string.settings_title),
 }

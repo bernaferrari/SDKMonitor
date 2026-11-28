@@ -16,16 +16,16 @@ jobs:
     name: KMP web
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7.0.1
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
           java-version: 21
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@v6.4.1
 
       - name: Grant execute permission for scripts
         run: chmod +x gradlew scripts/*.sh
@@ -35,5 +35,41 @@ jobs:
           ./gradlew :shared:wasmJsBrowserTest :webApp:wasmJsBrowserDistribution
           --no-daemon --parallel --build-cache --configuration-cache
 
+      - name: Test SQLite worker
+        run: node --test sqliteWasmWorker/test/worker.test.mjs
+
       - name: Verify web demo
         run: ./scripts/verify-web-deploy.sh --ci --skip-build
+
+  android:
+    name: Android and JVM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Android SDK
+        run: sdkmanager 'platforms;android-37.2'
+
+      - uses: gradle/actions/setup-gradle@v6.4.1
+
+      - name: Build, test, and lint
+        run: >-
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintDebug :shared:desktopTest
+          --no-daemon --build-cache
+
+      - name: Check changed Kotlin files
+        env:
+          BASE_COMMIT: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if ! git cat-file -e "${BASE_COMMIT}^{commit}" 2>/dev/null; then
+            BASE_COMMIT="$(git rev-list --max-parents=0 HEAD | head -1)"
+          fi
+          ./gradlew spotlessCheck "-PspotlessBase=$BASE_COMMIT" --no-daemon

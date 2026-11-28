@@ -1,5 +1,5 @@
 # Modern Android App ProGuard Rules
-# Optimized for Jetpack Compose and Hilt
+# Optimized for Jetpack Compose
 
 # Print out the full proguard config used for every build
 -printconfiguration build/outputs/fullProguardConfig.pro

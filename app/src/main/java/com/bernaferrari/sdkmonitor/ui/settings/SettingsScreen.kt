@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -31,7 +32,6 @@ import org.koin.compose.viewmodel.koinViewModel
  */
 @Composable
 fun SettingsScreen(
-    onNavigateToAppDetails: (String) -> Unit = {},
     onNavigateToAbout: () -> Unit = {},
     isAboutSelected: Boolean = false,
     viewModel: SettingsViewModel = koinViewModel(),
@@ -70,9 +70,9 @@ fun SettingsScreen(
     }
 
     val appVersionLabel =
-        context.getString(
+        stringResource(
             R.string.app_version_format,
-            context.getString(R.string.app_name),
+            stringResource(R.string.app_name),
             BuildConfig.VERSION_NAME,
         )
 
@@ -88,8 +88,7 @@ fun SettingsScreen(
         onThemeModeChange = viewModel::updateThemeMode,
         onThemePaletteChange = viewModel::updateThemePalette,
         onColorStyleChange = viewModel::updateColorStyle,
-        onBackgroundSyncToggle = viewModel::toggleBackgroundSync,
-        onSetSyncInterval = viewModel::setSyncInterval,
+        onSaveSyncSettings = viewModel::saveSyncSettings,
         onClearError = viewModel::clearError,
         onNavigateToAbout = onNavigateToAbout,
         isAboutSelected = isAboutSelected,

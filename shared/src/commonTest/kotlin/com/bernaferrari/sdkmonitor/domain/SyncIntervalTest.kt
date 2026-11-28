@@ -23,5 +23,14 @@ class SyncIntervalTest {
     fun parse_legacyNumeric() {
         assertEquals("12" to LocalTimeUnit.HOURS, SyncInterval.parse("12"))
         assertEquals("7" to LocalTimeUnit.DAYS, SyncInterval.parse("168"))
+        assertEquals("301" to LocalTimeUnit.HOURS, SyncInterval.parse("301"))
+        assertEquals(301 * 60L, SyncInterval.periodicMinutes("301"))
+    }
+
+    @Test
+    fun invalidOrShortIntervalsResolveToValidWorkManagerIntervals() {
+        assertEquals(30L, SyncInterval.periodicMinutes("0m"))
+        assertEquals(30L, SyncInterval.periodicMinutes("garbage"))
+        assertEquals(15L, SyncInterval.periodicMinutes("1m"))
     }
 }

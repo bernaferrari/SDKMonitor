@@ -104,7 +104,10 @@ fun BackgroundSyncDialog(
         mutableStateOf(if (selectedPreset == SyncPreset.CUSTOM) currentUnit else LocalTimeUnit.HOURS)
     }
 
-    fun unitLabel(unit: LocalTimeUnit, value: String): String {
+    fun unitLabel(
+        unit: LocalTimeUnit,
+        value: String,
+    ): String {
         val one = value.toIntOrNull() == 1
         return when (unit) {
             LocalTimeUnit.MINUTES -> if (one) s.singularMinute else s.pluralMinutes
@@ -112,6 +115,8 @@ fun BackgroundSyncDialog(
             LocalTimeUnit.DAYS -> if (one) s.singularDay else s.pluralDays
         }
     }
+
+    val validCustomInterval = customInterval.toIntOrNull()?.let { it > 0 } == true
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -158,12 +163,23 @@ fun BackgroundSyncDialog(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(s.enableSync, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Text(
+                            s.enableSync,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f),
+                        )
                         Switch(
                             checked = enabled,
                             onCheckedChange = null,
                             thumbContent = {
-                                if (enabled) Icon(MaterialSymbols.Filled.Check, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize))
+                                if (enabled) {
+                                    Icon(
+                                        MaterialSymbols.Filled.Check,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(SwitchDefaults.IconSize),
+                                    )
+                                }
                             },
                         )
                     }
@@ -206,7 +222,7 @@ fun BackgroundSyncDialog(
                                     shape = RoundedCornerShape(16.dp),
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     label = { Text(s.every) },
-                                    isError = customInterval.isBlank() || customInterval == "0",
+                                    isError = !validCustomInterval,
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
                                     LocalTimeUnit.entries.forEachIndexed { index, unit ->
@@ -214,12 +230,13 @@ fun BackgroundSyncDialog(
                                             checked = customUnit == unit,
                                             onCheckedChange = { customUnit = unit },
                                             modifier = Modifier.weight(1f),
-                                            colors = ToggleButtonDefaults.colors(
-                                                checkedContainerColor = MaterialTheme.colorScheme.primary,
-                                                checkedContentColor = MaterialTheme.colorScheme.onPrimary,
-                                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            ),
+                                            colors =
+                                                ToggleButtonDefaults.colors(
+                                                    checkedContainerColor = MaterialTheme.colorScheme.primary,
+                                                    checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+                                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                ),
                                             shapes =
                                                 when (index) {
                                                     0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
@@ -242,15 +259,16 @@ fun BackgroundSyncDialog(
                 ) {
                     TextButton(onClick = onDismiss) { Text(s.cancel) }
                     Button(
+                        enabled = !enabled || preset != SyncPreset.CUSTOM || validCustomInterval,
                         onClick = {
                             val interval =
                                 when (preset) {
-                                    SyncPreset.CUSTOM -> customInterval.ifBlank { "1" }
+                                    SyncPreset.CUSTOM -> if (validCustomInterval) customInterval else currentInterval
                                     else -> preset.intervalValue
                                 }
                             val unit =
                                 when (preset) {
-                                    SyncPreset.CUSTOM -> customUnit
+                                    SyncPreset.CUSTOM -> if (validCustomInterval) customUnit else currentUnit
                                     else -> preset.localTimeUnit
                                 }
                             onSave(enabled, interval, unit)
@@ -313,7 +331,14 @@ private fun SyncPresetRow(
         RoundedCornerShape(
             topStart = if (position == ExpressiveListItemPosition.First || position == ExpressiveListItemPosition.Single) outer else inner,
             topEnd = if (position == ExpressiveListItemPosition.First || position == ExpressiveListItemPosition.Single) outer else inner,
-            bottomStart = if (position == ExpressiveListItemPosition.Last || position == ExpressiveListItemPosition.Single) outer else inner,
+            bottomStart =
+                if (position == ExpressiveListItemPosition.Last ||
+                    position == ExpressiveListItemPosition.Single
+                ) {
+                    outer
+                } else {
+                    inner
+                },
             bottomEnd = if (position == ExpressiveListItemPosition.Last || position == ExpressiveListItemPosition.Single) outer else inner,
         )
     val scheme = MaterialTheme.colorScheme
@@ -330,7 +355,12 @@ private fun SyncPresetRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(icon, contentDescription = null)
-            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f))
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                modifier = Modifier.weight(1f),
+            )
             if (selected) Icon(MaterialSymbols.Filled.Check, contentDescription = null)
         }
     }

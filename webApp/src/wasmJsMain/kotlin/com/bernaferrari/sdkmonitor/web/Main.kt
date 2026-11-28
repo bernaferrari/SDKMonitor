@@ -10,7 +10,6 @@ fun main() {
     ComposeViewport {
         RoomDemoHost(
             createDatabase = ::createAppDatabase,
-            showWebBanner = true,
         )
     }
 }

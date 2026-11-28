@@ -95,7 +95,9 @@
     <string name="this_year">今年</string>
 
     <!-- Main Screen -->
-    <string name="apps_count">%d个应用</string>
+    <plurals name="apps_count">
+        <item quantity="other">%d个应用</item>
+    </plurals>
     <string name="singular_app">应用</string>
     <string name="search_apps_hint">搜索应用…</string>
     <string name="clear_search">清除搜索</string>
@@ -268,4 +270,9 @@
     <string name="notifications_help_background_sync">通知有助于让您的应用在后台保持更新</string>
     <string name="allow_notifications">允许通知</string>
 
+    <string name="apps_label">应用</string>
+    <string name="sdks_label">SDK</string>
+    <string name="sdk_change_channel">SDK 变更</string>
+    <string name="sdk_change_channel_description">应用目标 SDK 变更通知</string>
+    <string name="sdk_change_notification">目标 SDK %1$d → %2$d</string>
 </resources>

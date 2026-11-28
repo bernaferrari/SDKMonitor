@@ -62,8 +62,7 @@ fun SettingsContent(
     onThemeModeChange: (ThemeMode) -> Unit,
     onThemePaletteChange: (ThemePalette) -> Unit,
     onColorStyleChange: (ColorStyle) -> Unit = {},
-    onBackgroundSyncToggle: () -> Unit,
-    onSetSyncInterval: (interval: String, unit: LocalTimeUnit) -> Unit,
+    onSaveSyncSettings: ((enabled: Boolean, interval: String, unit: LocalTimeUnit) -> Unit)? = null,
     onClearError: () -> Unit,
     onNavigateToAbout: () -> Unit,
     isAboutSelected: Boolean = false,
@@ -128,69 +127,70 @@ fun SettingsContent(
                             .padding(paddingValues)
                             .verticalScroll(rememberScrollState()),
                 ) {
-                    // What the app is doing for you, first: background checks, how often, over how many apps.
-                    val syncStatus =
-                        when {
-                            !notificationsEnabled -> {
-                                s.notificationsRequired
-                            }
+                    if (onSaveSyncSettings != null) {
+                        // What the app is doing for you, first: background checks, how often, over how many apps.
+                        val syncStatus =
+                            when {
+                                !notificationsEnabled -> {
+                                    s.notificationsRequired
+                                }
 
-                            prefs.backgroundSync -> {
-                                when {
-                                    prefs.syncInterval == "1" && prefs.syncLocalTimeUnit == LocalTimeUnit.DAYS -> {
-                                        s.enabledDaily
-                                    }
+                                prefs.backgroundSync -> {
+                                    when {
+                                        prefs.syncInterval == "1" && prefs.syncLocalTimeUnit == LocalTimeUnit.DAYS -> {
+                                            s.enabledDaily
+                                        }
 
-                                    prefs.syncInterval == "7" && prefs.syncLocalTimeUnit == LocalTimeUnit.DAYS -> {
-                                        s.enabledWeekly
-                                    }
+                                        prefs.syncInterval == "7" && prefs.syncLocalTimeUnit == LocalTimeUnit.DAYS -> {
+                                            s.enabledWeekly
+                                        }
 
-                                    prefs.syncInterval == "30" && prefs.syncLocalTimeUnit == LocalTimeUnit.DAYS -> {
-                                        s.enabledMonthly
-                                    }
+                                        prefs.syncInterval == "30" && prefs.syncLocalTimeUnit == LocalTimeUnit.DAYS -> {
+                                            s.enabledMonthly
+                                        }
 
-                                    else -> {
-                                        s.enabledEvery
-                                            .replace("%1\$s", prefs.syncInterval)
-                                            .replace("%2\$s", timeUnitDisplayName(prefs.syncLocalTimeUnit, prefs.syncInterval))
+                                        else -> {
+                                            s.enabledEvery
+                                                .replace("%1\$s", prefs.syncInterval)
+                                                .replace("%2\$s", timeUnitDisplayName(prefs.syncLocalTimeUnit, prefs.syncInterval))
+                                        }
                                     }
                                 }
-                            }
 
-                            else -> {
-                                s.tapToConfigureSync
-                            }
-                        }
-                    MonitorHero(
-                        watching = prefs.backgroundSync && notificationsEnabled,
-                        title = s.backgroundSync,
-                        status = syncStatus,
-                        appCount = uiState.totalApps,
-                        appsLabel = s.appsCount,
-                        onClick = { showSyncDialog = true },
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    )
-                    Column(Modifier.padding(horizontal = 16.dp)) {
-                        AnimatedVisibility(
-                            visible = !notificationsEnabled,
-                            enter = expandVertically() + fadeIn(),
-                            exit = shrinkVertically() + fadeOut(),
-                        ) {
-                            Column {
-                                if (canRequestPermission && !hasRequestedPermission) {
-                                    NotificationPermissionRequestCard(
-                                        onRequestPermission = {
-                                            onPermissionRequested()
-                                            onRequestPermission()
-                                        },
-                                    )
-                                } else {
-                                    NotificationWarningCard(onOpenSettings = onOpenNotificationSettings)
+                                else -> {
+                                    s.tapToConfigureSync
                                 }
-                                Spacer(modifier = Modifier.height(16.dp))
+                            }
+                        MonitorHero(
+                            watching = prefs.backgroundSync && notificationsEnabled,
+                            title = s.backgroundSync,
+                            status = syncStatus,
+                            appCount = uiState.totalApps,
+                            appsLabel = s.appsCount,
+                            onClick = { showSyncDialog = true },
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                        Column(Modifier.padding(horizontal = 16.dp)) {
+                            AnimatedVisibility(
+                                visible = !notificationsEnabled,
+                                enter = expandVertically() + fadeIn(),
+                                exit = shrinkVertically() + fadeOut(),
+                            ) {
+                                Column {
+                                    if (canRequestPermission && !hasRequestedPermission) {
+                                        NotificationPermissionRequestCard(
+                                            onRequestPermission = {
+                                                onPermissionRequested()
+                                                onRequestPermission()
+                                            },
+                                        )
+                                    } else {
+                                        NotificationWarningCard(onOpenSettings = onOpenNotificationSettings)
+                                    }
+                                    Spacer(modifier = Modifier.height(16.dp))
+                                }
                             }
                         }
-
                     }
 
                     SettingsSection(title = s.appearance) {
@@ -223,25 +223,13 @@ fun SettingsContent(
             }
         }
 
-        if (showSyncDialog) {
+        if (showSyncDialog && onSaveSyncSettings != null) {
             BackgroundSyncDialog(
                 isEnabled = uiState.preferences.backgroundSync,
                 currentInterval = uiState.preferences.syncInterval,
                 currentUnit = uiState.preferences.syncLocalTimeUnit,
                 onDismiss = { showSyncDialog = false },
-                onSave = { enabled, interval, unit ->
-                    if (enabled != uiState.preferences.backgroundSync) {
-                        onBackgroundSyncToggle()
-                    }
-                    if (enabled &&
-                        (
-                            interval != uiState.preferences.syncInterval ||
-                                unit != uiState.preferences.syncLocalTimeUnit
-                        )
-                    ) {
-                        onSetSyncInterval(interval, unit)
-                    }
-                },
+                onSave = onSaveSyncSettings,
                 notificationsEnabled = notificationsEnabled,
                 canRequestPermission = canRequestPermission,
                 hasRequestedPermission = hasRequestedPermission,
@@ -252,6 +240,5 @@ fun SettingsContent(
                 onOpenNotificationSettings = onOpenNotificationSettings,
             )
         }
-
     }
 }
