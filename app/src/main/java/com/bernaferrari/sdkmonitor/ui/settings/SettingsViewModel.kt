@@ -1,6 +1,7 @@
 package com.bernaferrari.sdkmonitor.ui.settings
 
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
@@ -12,12 +13,18 @@ import com.bernaferrari.sdkmonitor.domain.SettingsPreferences
 import com.bernaferrari.sdkmonitor.domain.ThemeMode
 import com.bernaferrari.sdkmonitor.domain.ThemePalette
 import com.bernaferrari.sdkmonitor.domain.logic.AnalyticsLogic
+import com.bernaferrari.sdkmonitor.domain.logic.HistoryCsv
+import com.bernaferrari.sdkmonitor.domain.logic.HistoryCsvException
+import com.bernaferrari.sdkmonitor.domain.logic.HistoryRestoreController
+import com.bernaferrari.sdkmonitor.domain.logic.HistoryRestoreState
 import com.bernaferrari.sdkmonitor.domain.logic.SyncInterval
 import com.bernaferrari.sdkmonitor.domain.repository.AppsRepository
 import com.bernaferrari.sdkmonitor.domain.repository.PreferencesRepository
 import com.bernaferrari.sdkmonitor.ui.state.SettingsUiState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -65,6 +72,7 @@ class SettingsViewModel(
                     sdkDistribution = distribution,
                     totalApps = filteredApps.size,
                     allAppsForSdk = filteredApps,
+                    monitoredAppCount = apps.size,
                 )
             }.catch { e ->
                 _uiState.update {
@@ -105,7 +113,15 @@ class SettingsViewModel(
     }
 
     fun updateColorStyle(colorStyle: ColorStyle) {
-        viewModelScope.launch { preferencesRepository.updateColorStyle(colorStyle) }
+        viewModelScope.launch {
+            try {
+                preferencesRepository.updateColorStyle(colorStyle)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = e.message ?: "Failed to update color style") }
+            }
+        }
     }
 
     fun updateThemePalette(themePalette: ThemePalette) {
@@ -155,38 +171,15 @@ class SettingsViewModel(
                 val versions = appsRepository.getAllVersions()
 
                 val timestamp = SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.getDefault()).format(Date())
-                val fileName = "SDK_Monitor_Export_$timestamp.csv"
+                val directory = File(context.cacheDir, "exports").apply { mkdirs() }
+                val file = File.createTempFile("SDK_Monitor_Export_${timestamp}_", ".csv", directory)
 
-                val file = File(context.getExternalFilesDir(null), fileName)
-
-                file.bufferedWriter().use { writer ->
-                    // Write header with export info
-                    writer.write("# SDK Monitor Data Export\n")
-                    writer.write(
-                        "# Generated on: ${
-                            SimpleDateFormat(
-                                "yyyy-MM-dd HH:mm:ss",
-                                Locale.getDefault(),
-                            ).format(Date())
-                        }\n",
+                file.bufferedWriter(Charsets.UTF_8).use { writer ->
+                    HistoryCsv.write(
+                        versions,
+                        SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date()),
+                        writer,
                     )
-                    writer.write("# Total Versions: ${versions.size}\n")
-                    writer.write("#\n")
-
-                    // Write CSV header
-                    writer.write("packageName,versionId,version,versionName,lastUpdateTime,targetSdk\n")
-
-                    // Write versions data
-                    versions.forEach { version ->
-                        writer.write(
-                            "${version.packageName},${version.versionId},${version.versionCode},\"${
-                                version.versionName.replace(
-                                    "\"",
-                                    "\"\"",
-                                )
-                            }\",${version.lastUpdateTime},${version.targetSdk}\n",
-                        )
-                    }
                 }
 
                 file
@@ -200,4 +193,45 @@ class SettingsViewModel(
                 )
             null
         }
+
+    private val historyRestoreController by lazy {
+        HistoryRestoreController(viewModelScope, appsRepository, Dispatchers.IO)
+    }
+    val historyRestoreState: StateFlow<HistoryRestoreState> = historyRestoreController.state
+
+    fun previewHistory(
+        context: Context,
+        uri: Uri,
+    ) {
+        val appContext = context.applicationContext
+        historyRestoreController.preview {
+            if (uri.scheme != "content") throw HistoryCsvException.Invalid("Unsupported file")
+            try {
+                appContext.contentResolver.openInputStream(uri)?.use { input ->
+                    val buffer = java.io.ByteArrayOutputStream()
+                    val chunk = ByteArray(8192)
+                    while (true) {
+                        currentCoroutineContext().ensureActive()
+                        val read = input.read(chunk)
+                        if (read < 0) break
+                        if (read > HistoryCsv.MAX_BYTES - buffer.size()) throw HistoryCsvException.TooLarge("Export exceeds 8 MiB")
+                        buffer.write(chunk, 0, read)
+                    }
+                    try {
+                        HistoryCsv.parse(buffer.toByteArray().decodeToString(throwOnInvalidSequence = true))
+                    } catch (e: java.nio.charset.CharacterCodingException) {
+                        throw HistoryCsvException.Invalid("Export is not valid UTF-8")
+                    }
+                } ?: throw java.io.IOException("Unreadable file")
+            } catch (e: SecurityException) {
+                throw java.io.IOException("Unreadable file", e)
+            }
+        }
+    }
+
+    fun confirmHistory() = historyRestoreController.confirm()
+
+    fun dismissHistory() = historyRestoreController.dismiss()
+
+    fun showRestoreReadFailure() = historyRestoreController.showReadFailure()
 }

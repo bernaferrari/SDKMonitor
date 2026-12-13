@@ -20,6 +20,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -28,7 +30,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,9 +42,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.bernaferrari.sdkmonitor.domain.AppFilter
 import com.bernaferrari.sdkmonitor.domain.AppVersion
@@ -80,21 +89,10 @@ fun MainContent(
     var showSortMenu by remember { mutableStateOf(false) }
     var showFilterMenu by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
+    val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
 
     Column(modifier = contentModifier.fillMaxSize()) {
-        if (isFirstSync && syncProgress in 0f..1f) {
-            LinearWavyProgressIndicator(
-                progress = { syncProgress },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Text(
-                text = s.syncing,
-                style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp),
@@ -136,24 +134,33 @@ fun MainContent(
                     TextField(
                         value = searchQuery,
                         onValueChange = onSearchQueryChange,
-                        modifier = Modifier.weight(1f),
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .focusRequester(focusRequester)
+                                .semantics { contentDescription = s.searchApps },
                         placeholder = { Text(s.searchApps, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)) },
                         leadingIcon = {
                             Icon(
                                 MaterialSymbols.Filled.Search,
-                                contentDescription = s.search,
+                                contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp),
                             )
                         },
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { onSearchQueryChange("") }) {
+                                IconButton(onClick = {
+                                    onSearchQueryChange("")
+                                    focusRequester.requestFocus()
+                                }) {
                                     Icon(MaterialSymbols.Filled.Clear, contentDescription = s.clear)
                                 }
                             }
                         },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
                         shape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 10.dp, bottomEnd = 10.dp),
                         colors =
                             TextFieldDefaults.colors(
@@ -170,7 +177,15 @@ fun MainContent(
                             onClick = { showFilterMenu = true },
                             shape = RoundedCornerShape(10.dp),
                             colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surface),
-                            modifier = Modifier.width(48.dp).height(56.dp),
+                            modifier =
+                                Modifier.width(48.dp).height(56.dp).semantics {
+                                    stateDescription =
+                                        when (appFilter) {
+                                            AppFilter.ALL_APPS -> s.allApps
+                                            AppFilter.USER_APPS -> s.userApps
+                                            AppFilter.SYSTEM_APPS -> s.systemApps
+                                        }
+                                },
                         ) {
                             Icon(
                                 imageVector =
@@ -200,27 +215,15 @@ fun MainContent(
                                         AppFilter.SYSTEM_APPS -> s.systemApps
                                     }
                                 DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            label,
-                                            fontWeight =
-                                                if (appFilter ==
-                                                    filter
-                                                ) {
-                                                    FontWeight.Bold
-                                                } else {
-                                                    FontWeight.Normal
-                                                },
-                                            color =
-                                                if (appFilter ==
-                                                    filter
-                                                ) {
-                                                    MaterialTheme.colorScheme.primary
-                                                } else {
-                                                    MaterialTheme.colorScheme.onSurface
-                                                },
-                                        )
+                                    text = { Text(label, fontWeight = FontWeight.Normal) },
+                                    trailingIcon = {
+                                        if (appFilter == filter) {
+                                            Icon(MaterialSymbols.Filled.Check, contentDescription = null)
+                                        } else {
+                                            Spacer(Modifier.size(24.dp))
+                                        }
                                     },
+                                    modifier = Modifier.semantics { selected = appFilter == filter },
                                     onClick = {
                                         onAppFilterChange(filter)
                                         showFilterMenu = false
@@ -235,7 +238,10 @@ fun MainContent(
                             onClick = { showSortMenu = true },
                             shape = RoundedCornerShape(topStart = 10.dp, bottomStart = 10.dp, topEnd = 20.dp, bottomEnd = 20.dp),
                             colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surface),
-                            modifier = Modifier.width(48.dp).height(56.dp),
+                            modifier =
+                                Modifier.width(48.dp).height(56.dp).semantics {
+                                    stateDescription = if (sortOption == SortOption.NAME) s.sortByName else s.sortBySdk
+                                },
                         ) {
                             Icon(sortOption.icon(), contentDescription = s.sortBy)
                         }
@@ -252,27 +258,15 @@ fun MainContent(
                             SortOption.entries.forEach { option ->
                                 val label = if (option == SortOption.NAME) s.sortByName else s.sortBySdk
                                 DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            label,
-                                            fontWeight =
-                                                if (sortOption ==
-                                                    option
-                                                ) {
-                                                    FontWeight.Bold
-                                                } else {
-                                                    FontWeight.Normal
-                                                },
-                                            color =
-                                                if (sortOption ==
-                                                    option
-                                                ) {
-                                                    MaterialTheme.colorScheme.primary
-                                                } else {
-                                                    MaterialTheme.colorScheme.onSurface
-                                                },
-                                        )
+                                    text = { Text(label, fontWeight = FontWeight.Normal) },
+                                    trailingIcon = {
+                                        if (sortOption == option) {
+                                            Icon(MaterialSymbols.Filled.Check, contentDescription = null)
+                                        } else {
+                                            Spacer(Modifier.size(24.dp))
+                                        }
                                     },
+                                    modifier = Modifier.semantics { selected = sortOption == option },
                                     onClick = {
                                         onSortOptionChange(option)
                                         showSortMenu = false
@@ -302,7 +296,24 @@ fun MainContent(
 
             is MainUiState.Success -> {
                 if (uiState.filteredApps.isEmpty()) {
-                    EmptyBody(title = s.noAppsFound, subtitle = s.noAppsSubtitle)
+                    EmptyBody(
+                        title = s.noAppsFound,
+                        subtitle = s.noAppsSubtitle,
+                        action =
+                            when {
+                                searchQuery.isNotBlank() -> {
+                                    { FilledTonalButton(onClick = { onSearchQueryChange("") }) { Text(s.clear) } }
+                                }
+
+                                appFilter != AppFilter.ALL_APPS && uiState.apps.isNotEmpty() -> {
+                                    { FilledTonalButton(onClick = { onAppFilterChange(AppFilter.ALL_APPS) }) { Text(s.allApps) } }
+                                }
+
+                                else -> {
+                                    null
+                                }
+                            },
+                    )
                 } else {
                     val groupedByName: List<Pair<String, List<AppVersion>>> =
                         remember(uiState.filteredApps, sortOption, searchQuery) {
@@ -358,7 +369,10 @@ fun MainContent(
                                                 isSelected = app.packageName == selectedPackageName,
                                                 position = expressiveListItemPosition(index, apps.lastIndex),
                                                 endPadding = if (showFastScroller) 0.dp else 16.dp,
-                                                onClick = { onAppClick(app.packageName) },
+                                                onClick = {
+                                                    focusManager.clearFocus()
+                                                    onAppClick(app.packageName)
+                                                },
                                             )
                                         }
                                     }
@@ -370,7 +384,10 @@ fun MainContent(
                                             isSelected = app.packageName == selectedPackageName,
                                             position = expressiveListItemPosition(index, uiState.filteredApps.lastIndex),
                                             endPadding = if (showFastScroller) 0.dp else 16.dp,
-                                            onClick = { onAppClick(app.packageName) },
+                                            onClick = {
+                                                focusManager.clearFocus()
+                                                onAppClick(app.packageName)
+                                            },
                                         )
                                     }
                                 }
@@ -465,8 +482,9 @@ private fun ErrorBody(
 private fun EmptyBody(
     title: String,
     subtitle: String,
+    action: (@Composable () -> Unit)? = null,
 ) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        StatusMessage(icon = MaterialSymbols.Filled.SearchOff, title = title, body = subtitle)
+        StatusMessage(icon = MaterialSymbols.Filled.SearchOff, title = title, body = subtitle, action = action)
     }
 }

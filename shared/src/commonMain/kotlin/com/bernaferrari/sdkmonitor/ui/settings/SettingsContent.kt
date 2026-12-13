@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,7 +76,7 @@ fun SettingsContent(
     contentModifier: Modifier = Modifier,
 ) {
     val s = sdkStrings()
-    var showSyncDialog by remember { mutableStateOf(false) }
+    var showSyncDialog by rememberSaveable { mutableStateOf(false) }
 
     fun timeUnitDisplayName(
         unit: LocalTimeUnit,
@@ -131,10 +132,6 @@ fun SettingsContent(
                         // What the app is doing for you, first: background checks, how often, over how many apps.
                         val syncStatus =
                             when {
-                                !notificationsEnabled -> {
-                                    s.notificationsRequired
-                                }
-
                                 prefs.backgroundSync -> {
                                     when {
                                         prefs.syncInterval == "1" && prefs.syncLocalTimeUnit == LocalTimeUnit.DAYS -> {
@@ -162,11 +159,10 @@ fun SettingsContent(
                                 }
                             }
                         MonitorHero(
-                            watching = prefs.backgroundSync && notificationsEnabled,
+                            watching = prefs.backgroundSync,
                             title = s.backgroundSync,
                             status = syncStatus,
-                            appCount = uiState.totalApps,
-                            appsLabel = s.appsCount,
+                            appCountLabel = uiState.monitoredAppCount.takeIf { it > 0 }?.let { s.appCountLabel(it) },
                             onClick = { showSyncDialog = true },
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         )

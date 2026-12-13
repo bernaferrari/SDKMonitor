@@ -18,7 +18,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun DetailsScreen(
     packageName: String,
     onNavigateBack: () -> Unit = {},
-    isTabletSize: Boolean = false,
+    isDualPane: Boolean = false,
     viewModel: DetailsViewModel = koinViewModel(),
     modifier: Modifier = Modifier,
 ) {
@@ -57,7 +57,7 @@ fun DetailsScreen(
                 }
             }
         },
-        onNavigateBack = onNavigateBack.takeUnless { isTabletSize },
+        onNavigateBack = onNavigateBack.takeUnless { isDualPane },
         contentModifier = modifier,
     )
 }

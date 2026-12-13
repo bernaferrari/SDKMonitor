@@ -5,6 +5,7 @@ import com.bernaferrari.sdkmonitor.domain.AppVersion
 import com.bernaferrari.sdkmonitor.domain.LogEntry
 import com.bernaferrari.sdkmonitor.domain.TrackedApp
 import com.bernaferrari.sdkmonitor.domain.TrackedVersion
+import com.bernaferrari.sdkmonitor.domain.logic.RestoreSummary
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -57,4 +58,8 @@ interface AppsRepository {
     suspend fun getApp(packageName: String): TrackedApp?
 
     suspend fun getAppVersions(packageName: String): List<TrackedVersion>
+
+    suspend fun previewHistory(rows: List<TrackedVersion>): RestoreSummary
+
+    suspend fun restoreHistory(rows: List<TrackedVersion>): RestoreSummary
 }

@@ -257,7 +257,7 @@
 
     <!-- Export Data -->
     <string name="export_data">导出数据</string>
-    <string name="export_data_description">将您的应用数据下载为CSV备份</string>
+    <string name="export_data_description">将版本历史导出为 CSV</string>
     <string name="export_sdk_monitor_data">导出SDK监视器数据</string>
     <string name="sdk_monitor_data_backup">SDK监视器数据备份创建于%s</string>
 
@@ -275,4 +275,15 @@
     <string name="sdk_change_channel">SDK 变更</string>
     <string name="sdk_change_channel_description">应用目标 SDK 变更通知</string>
     <string name="sdk_change_notification">目标 SDK %1$d → %2$d</string>
+    <string name="restore_history">恢复历史记录</string>
+    <string name="restore_history_description">导入先前导出的 CSV</string>
+    <string name="restore_preview_message">待添加记录：%1$d\n已保存或重复：%2$d\n\n这只会添加历史记录。此处未安装的应用不会出现在应用列表中。</string>
+    <string name="restore_done_message">已添加：%1$d\n已跳过：%2$d</string>
+    <string name="restore_reading">正在读取历史记录…</string>
+    <string name="restore_saving">正在恢复历史记录…</string>
+    <string name="restore_error_invalid_file">请选择由 SDK Monitor 导出的 CSV。</string>
+    <string name="restore_error_too_large">请选择不超过 8 MiB 且最多包含 50,000 条记录的 CSV。</string>
+    <string name="restore_error_read_failed">无法读取此文件。请重新选择，或尝试使用本地副本。</string>
+    <string name="restore_error_write_failed">历史记录未恢复。现有历史记录未更改。</string>
+    <string name="restore">恢复</string>
 </resources>

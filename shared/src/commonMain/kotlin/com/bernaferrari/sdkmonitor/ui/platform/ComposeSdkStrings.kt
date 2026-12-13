@@ -4,38 +4,36 @@ import androidx.compose.runtime.Composable
 import com.bernaferrari.sdkmonitor.shared.resources.Res
 import com.bernaferrari.sdkmonitor.shared.resources.about
 import com.bernaferrari.sdkmonitor.shared.resources.about_section
+import com.bernaferrari.sdkmonitor.shared.resources.activity_overview
 import com.bernaferrari.sdkmonitor.shared.resources.all_apps
 import com.bernaferrari.sdkmonitor.shared.resources.allow_notifications
 import com.bernaferrari.sdkmonitor.shared.resources.analytics
-import com.bernaferrari.sdkmonitor.shared.resources.analytics_section
 import com.bernaferrari.sdkmonitor.shared.resources.analytics_empty
+import com.bernaferrari.sdkmonitor.shared.resources.analytics_section
+import com.bernaferrari.sdkmonitor.shared.resources.analyzing_app_ecosystem
 import com.bernaferrari.sdkmonitor.shared.resources.app_filter
 import com.bernaferrari.sdkmonitor.shared.resources.app_information
 import com.bernaferrari.sdkmonitor.shared.resources.app_name
 import com.bernaferrari.sdkmonitor.shared.resources.app_not_found
 import com.bernaferrari.sdkmonitor.shared.resources.appearance
-import com.bernaferrari.sdkmonitor.shared.resources.style_cmf
-import com.bernaferrari.sdkmonitor.shared.resources.style_tonal
-import com.bernaferrari.sdkmonitor.shared.resources.style_vibrant
-import com.bernaferrari.sdkmonitor.shared.resources.style_expressive
-import com.bernaferrari.sdkmonitor.shared.resources.color_style
 import com.bernaferrari.sdkmonitor.shared.resources.apps
 import com.bernaferrari.sdkmonitor.shared.resources.apps_count
+import com.bernaferrari.sdkmonitor.shared.resources.back
 import com.bernaferrari.sdkmonitor.shared.resources.background_sync
 import com.bernaferrari.sdkmonitor.shared.resources.background_sync_description
-import com.bernaferrari.sdkmonitor.shared.resources.back
 import com.bernaferrari.sdkmonitor.shared.resources.cancel
+import com.bernaferrari.sdkmonitor.shared.resources.change_logs
+import com.bernaferrari.sdkmonitor.shared.resources.change_timeline
 import com.bernaferrari.sdkmonitor.shared.resources.clear
 import com.bernaferrari.sdkmonitor.shared.resources.clear_logs
 import com.bernaferrari.sdkmonitor.shared.resources.close_sdk_details
-import com.bernaferrari.sdkmonitor.shared.resources.change_logs
-import com.bernaferrari.sdkmonitor.shared.resources.change_timeline
-import com.bernaferrari.sdkmonitor.shared.resources.contact_description
+import com.bernaferrari.sdkmonitor.shared.resources.color_style
 import com.bernaferrari.sdkmonitor.shared.resources.contact
+import com.bernaferrari.sdkmonitor.shared.resources.contact_description
 import com.bernaferrari.sdkmonitor.shared.resources.custom
 import com.bernaferrari.sdkmonitor.shared.resources.daily
-import com.bernaferrari.sdkmonitor.shared.resources.days
 import com.bernaferrari.sdkmonitor.shared.resources.data_and_privacy
+import com.bernaferrari.sdkmonitor.shared.resources.days
 import com.bernaferrari.sdkmonitor.shared.resources.enable_sync
 import com.bernaferrari.sdkmonitor.shared.resources.enabled_daily
 import com.bernaferrari.sdkmonitor.shared.resources.enabled_every
@@ -43,11 +41,12 @@ import com.bernaferrari.sdkmonitor.shared.resources.enabled_monthly
 import com.bernaferrari.sdkmonitor.shared.resources.enabled_weekly
 import com.bernaferrari.sdkmonitor.shared.resources.error
 import com.bernaferrari.sdkmonitor.shared.resources.error_loading_settings
+import com.bernaferrari.sdkmonitor.shared.resources.every
 import com.bernaferrari.sdkmonitor.shared.resources.export_data
 import com.bernaferrari.sdkmonitor.shared.resources.export_data_description
-import com.bernaferrari.sdkmonitor.shared.resources.every
 import com.bernaferrari.sdkmonitor.shared.resources.failed_to_load_apps
 import com.bernaferrari.sdkmonitor.shared.resources.failed_to_load_logs
+import com.bernaferrari.sdkmonitor.shared.resources.get_in_touch
 import com.bernaferrari.sdkmonitor.shared.resources.hours
 import com.bernaferrari.sdkmonitor.shared.resources.installed_apps
 import com.bernaferrari.sdkmonitor.shared.resources.interval
@@ -67,22 +66,22 @@ import com.bernaferrari.sdkmonitor.shared.resources.no_analytics_data
 import com.bernaferrari.sdkmonitor.shared.resources.no_analytics_subtitle
 import com.bernaferrari.sdkmonitor.shared.resources.no_apps_found
 import com.bernaferrari.sdkmonitor.shared.resources.no_apps_subtitle
+import com.bernaferrari.sdkmonitor.shared.resources.no_data_collection
+import com.bernaferrari.sdkmonitor.shared.resources.no_installed_apps_target_sdk
 import com.bernaferrari.sdkmonitor.shared.resources.no_logs_subtitle
 import com.bernaferrari.sdkmonitor.shared.resources.no_logs_yet
-import com.bernaferrari.sdkmonitor.shared.resources.no_installed_apps_target_sdk
-import com.bernaferrari.sdkmonitor.shared.resources.no_data_collection
 import com.bernaferrari.sdkmonitor.shared.resources.notification_permission_body
 import com.bernaferrari.sdkmonitor.shared.resources.notification_permission_title
 import com.bernaferrari.sdkmonitor.shared.resources.notification_warning_body
 import com.bernaferrari.sdkmonitor.shared.resources.notification_warning_title
 import com.bernaferrari.sdkmonitor.shared.resources.notifications_required
+import com.bernaferrari.sdkmonitor.shared.resources.oops_something_went_wrong
 import com.bernaferrari.sdkmonitor.shared.resources.open_settings
 import com.bernaferrari.sdkmonitor.shared.resources.open_source
-import com.bernaferrari.sdkmonitor.shared.resources.oops_something_went_wrong
+import com.bernaferrari.sdkmonitor.shared.resources.package_name
 import com.bernaferrari.sdkmonitor.shared.resources.past_month
 import com.bernaferrari.sdkmonitor.shared.resources.past_six_months
 import com.bernaferrari.sdkmonitor.shared.resources.past_week
-import com.bernaferrari.sdkmonitor.shared.resources.package_name
 import com.bernaferrari.sdkmonitor.shared.resources.permissions
 import com.bernaferrari.sdkmonitor.shared.resources.play_store
 import com.bernaferrari.sdkmonitor.shared.resources.plural_days
@@ -93,13 +92,16 @@ import com.bernaferrari.sdkmonitor.shared.resources.privacy_body
 import com.bernaferrari.sdkmonitor.shared.resources.project
 import com.bernaferrari.sdkmonitor.shared.resources.rate_app
 import com.bernaferrari.sdkmonitor.shared.resources.refresh
+import com.bernaferrari.sdkmonitor.shared.resources.restore
+import com.bernaferrari.sdkmonitor.shared.resources.restore_history
+import com.bernaferrari.sdkmonitor.shared.resources.restore_history_description
 import com.bernaferrari.sdkmonitor.shared.resources.retry
 import com.bernaferrari.sdkmonitor.shared.resources.save
 import com.bernaferrari.sdkmonitor.shared.resources.search
 import com.bernaferrari.sdkmonitor.shared.resources.search_apps
+import com.bernaferrari.sdkmonitor.shared.resources.setting_up_your_apps
 import com.bernaferrari.sdkmonitor.shared.resources.settings
 import com.bernaferrari.sdkmonitor.shared.resources.settings_title
-import com.bernaferrari.sdkmonitor.shared.resources.setting_up_your_apps
 import com.bernaferrari.sdkmonitor.shared.resources.showing
 import com.bernaferrari.sdkmonitor.shared.resources.singular_app
 import com.bernaferrari.sdkmonitor.shared.resources.singular_day
@@ -107,12 +109,14 @@ import com.bernaferrari.sdkmonitor.shared.resources.singular_hour
 import com.bernaferrari.sdkmonitor.shared.resources.singular_minute
 import com.bernaferrari.sdkmonitor.shared.resources.size
 import com.bernaferrari.sdkmonitor.shared.resources.size_label
+import com.bernaferrari.sdkmonitor.shared.resources.something_went_wrong
+import com.bernaferrari.sdkmonitor.shared.resources.sort_by
 import com.bernaferrari.sdkmonitor.shared.resources.sort_by_name
 import com.bernaferrari.sdkmonitor.shared.resources.sort_by_sdk
-import com.bernaferrari.sdkmonitor.shared.resources.sort_by
-import com.bernaferrari.sdkmonitor.shared.resources.something_went_wrong
-import com.bernaferrari.sdkmonitor.shared.resources.activity_overview
-import com.bernaferrari.sdkmonitor.shared.resources.analyzing_app_ecosystem
+import com.bernaferrari.sdkmonitor.shared.resources.style_cmf
+import com.bernaferrari.sdkmonitor.shared.resources.style_expressive
+import com.bernaferrari.sdkmonitor.shared.resources.style_tonal
+import com.bernaferrari.sdkmonitor.shared.resources.style_vibrant
 import com.bernaferrari.sdkmonitor.shared.resources.sync_dialog_title
 import com.bernaferrari.sdkmonitor.shared.resources.sync_interval
 import com.bernaferrari.sdkmonitor.shared.resources.syncing
@@ -136,9 +140,8 @@ import com.bernaferrari.sdkmonitor.shared.resources.user_apps
 import com.bernaferrari.sdkmonitor.shared.resources.version
 import com.bernaferrari.sdkmonitor.shared.resources.version_history
 import com.bernaferrari.sdkmonitor.shared.resources.version_label
-import com.bernaferrari.sdkmonitor.shared.resources.weekly
-import com.bernaferrari.sdkmonitor.shared.resources.get_in_touch
 import com.bernaferrari.sdkmonitor.shared.resources.view_on_github
+import com.bernaferrari.sdkmonitor.shared.resources.weekly
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -210,6 +213,9 @@ fun rememberComposeSdkStrings(): SdkStrings =
         analyticsEmpty = stringResource(Res.string.analytics_empty),
         clearLogs = stringResource(Res.string.clear_logs),
         exportData = stringResource(Res.string.export_data),
+        restoreHistory = stringResource(Res.string.restore_history),
+        restoreHistoryDescription = stringResource(Res.string.restore_history_description),
+        restore = stringResource(Res.string.restore),
         minutes = stringResource(Res.string.minutes),
         hours = stringResource(Res.string.hours),
         days = stringResource(Res.string.days),

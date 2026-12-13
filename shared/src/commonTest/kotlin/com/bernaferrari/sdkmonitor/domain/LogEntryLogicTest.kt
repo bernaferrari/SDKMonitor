@@ -13,19 +13,18 @@ class LogEntryLogicTest {
         )
 
     @Test
-    fun buildChangeLogs_emitsSdkAndVersionChanges() {
+    fun buildChangeLogs_emitsOnlySdkTransitionsNewestFirst() {
         val versions =
             listOf(
-                TrackedVersion(1, 1, "com.a", "1.0", 1000L, 33),
-                TrackedVersion(2, 2, "com.a", "1.1", 2000L, 34),
-                TrackedVersion(3, 3, "com.a", "1.1", 3000L, 34), // no change — skipped
+                TrackedVersion(1, 1, "com.a", "A", 1000L, 34),
+                TrackedVersion(2, 2, "com.a", "B", 2000L, 34),
+                TrackedVersion(3, 3, "com.a", "B", 3000L, 35),
+                TrackedVersion(4, 4, "com.a", "B", 3000L, 34),
             )
         val logs = LogEntryLogic.buildChangeLogs(versions, apps, AppFilter.ALL_APPS)
-        assertEquals(1, logs.size)
-        assertEquals(33, logs.first().oldSdk)
-        assertEquals(34, logs.first().newSdk)
-        assertEquals("1.0", logs.first().oldVersion)
-        assertEquals("1.1", logs.first().newVersion)
+        assertEquals(listOf(4L, 3L), logs.map { it.id })
+        assertEquals(listOf(35 to 34, 34 to 35), logs.map { it.oldSdk to it.newSdk })
+        assertEquals(listOf("B", "B"), logs.map { it.oldVersion })
     }
 
     @Test

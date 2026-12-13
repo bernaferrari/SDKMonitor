@@ -17,7 +17,7 @@ object LogEntryLogic {
         }
 
     /**
-     * Build change-log entries from version history (only real version/SDK diffs).
+     * Build change-log entries from version history (only target SDK transitions).
      */
     fun buildChangeLogs(
         versions: List<TrackedVersion>,
@@ -32,7 +32,11 @@ object LogEntryLogic {
             versions
                 .filter { it.packageName in filteredPackageNames }
                 .groupBy { it.packageName }
-                .mapValues { (_, list) -> list.sortedWith(compareBy(TrackedVersion::lastUpdateTime, TrackedVersion::versionId)) }
+                .mapValues { (_, list) ->
+                    list.sortedWith(
+                        compareBy<TrackedVersion> { it.lastUpdateTime }.thenByDescending { it.restored }.thenBy { it.versionId },
+                    )
+                }
 
         val logEntries = mutableListOf<LogEntry>()
 
@@ -42,9 +46,7 @@ object LogEntryLogic {
                 val previousVersion = if (index > 0) packageVersions[index - 1] else null
                 if (previousVersion == null) return@forEachIndexed
 
-                val hasVersionChange = previousVersion.versionName != currentVersion.versionName
-                val hasSdkChange = previousVersion.targetSdk != currentVersion.targetSdk
-                if (!hasVersionChange && !hasSdkChange) return@forEachIndexed
+                if (previousVersion.targetSdk == currentVersion.targetSdk) return@forEachIndexed
 
                 logEntries.add(
                     LogEntry(
@@ -56,11 +58,12 @@ object LogEntryLogic {
                         oldVersion = previousVersion.versionName,
                         newVersion = currentVersion.versionName,
                         timestamp = currentVersion.lastUpdateTime,
+                        restored = currentVersion.restored,
                     ),
                 )
             }
         }
 
-        return logEntries.sortedByDescending { it.timestamp }
+        return logEntries.sortedWith(compareByDescending<LogEntry> { it.timestamp }.thenBy { it.restored }.thenByDescending { it.id })
     }
 }

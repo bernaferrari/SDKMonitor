@@ -63,6 +63,10 @@
             opacity: 0.9;
         }
         canvas { display: block; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .spinner { animation: none; }
+        }
     </style>
 </head>
 <body>

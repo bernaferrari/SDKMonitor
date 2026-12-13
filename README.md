@@ -42,9 +42,12 @@ SDK Monitor first shipped in 2018. Every screen has since been rebuilt with Kotl
 
 ## Private by design
 
+CSV export carries version history only, never a device inventory backup.
+Use About → Restore history to preview duplicates before confirming; apps absent here remain out of the app list.
+
 - **No internet permission.** SDK Monitor cannot go online, so nothing about your apps leaves your phone. No account, no ads, no analytics.
 - **Background checks, on your schedule.** It looks for changes as often as you choose and notifies you when an app moves its target SDK.
-- **Your data, exportable.** Save everything as a CSV file whenever you like.
+- **Your data, exportable.** Save version history as a CSV file whenever you like.
 - **Light, dark and dynamic color**, in English, German, Spanish, French, Italian, Portuguese (Brazil), Japanese and Chinese.
 
 ## Why the target SDK matters

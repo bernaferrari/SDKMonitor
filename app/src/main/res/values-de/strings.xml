@@ -258,7 +258,7 @@
 
     <!-- Export Data -->
     <string name="export_data">Daten Exportieren</string>
-    <string name="export_data_description">Lade deine App-Daten als CSV-Backup herunter</string>
+    <string name="export_data_description">Versionsverlauf als CSV exportieren</string>
     <string name="export_sdk_monitor_data">SDK Monitor Daten Exportieren</string>
     <string name="sdk_monitor_data_backup">SDK Monitor Daten-Backup erstellt am %s</string>
 
@@ -276,4 +276,15 @@
     <string name="sdk_change_channel">SDK-Änderungen</string>
     <string name="sdk_change_channel_description">Benachrichtigungen zu Änderungen am Ziel-SDK von Apps</string>
     <string name="sdk_change_notification">Ziel-SDK %1$d → %2$d</string>
+    <string name="restore_history">Verlauf wiederherstellen</string>
+    <string name="restore_history_description">Zuvor exportierte CSV importieren</string>
+    <string name="restore_preview_message">Hinzuzufügende Einträge: %1$d\nBereits gespeichert oder wiederholt: %2$d\n\nDies ergänzt nur den Verlauf. Nicht installierte Apps erscheinen nicht in Ihrer App-Liste.</string>
+    <string name="restore_done_message">Hinzugefügt: %1$d\nÜbersprungen: %2$d</string>
+    <string name="restore_reading">Verlauf wird gelesen…</string>
+    <string name="restore_saving">Verlauf wird wiederhergestellt…</string>
+    <string name="restore_error_invalid_file">Wählen Sie eine von SDK Monitor exportierte CSV aus.</string>
+    <string name="restore_error_too_large">Wählen Sie eine CSV mit maximal 8 MiB und höchstens 50.000 Einträgen aus.</string>
+    <string name="restore_error_read_failed">Diese Datei konnte nicht gelesen werden. Wählen Sie sie erneut aus oder versuchen Sie eine lokale Kopie.</string>
+    <string name="restore_error_write_failed">Der Verlauf wurde nicht wiederhergestellt. Ihr vorhandener Verlauf ist unverändert.</string>
+    <string name="restore">Wiederherstellen</string>
 </resources>

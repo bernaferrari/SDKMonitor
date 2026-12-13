@@ -55,6 +55,7 @@ data class SettingsUiState(
     val totalApps: Int = 0,
     val allAppsForSdk: List<AppVersion> = emptyList(),
     val isAnalyticsLoading: Boolean = false,
+    val monitoredAppCount: Int = 0,
 ) {
     val hasError: Boolean get() = errorMessage != null
 }

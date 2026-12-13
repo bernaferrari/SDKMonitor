@@ -9,6 +9,7 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.execSQL
 import com.bernaferrari.sdkmonitor.data.App
+import com.bernaferrari.sdkmonitor.data.RestoredVersion
 import com.bernaferrari.sdkmonitor.data.Version
 import kotlinx.coroutines.Dispatchers
 
@@ -16,7 +17,7 @@ import kotlinx.coroutines.Dispatchers
  * Room 3 database in [commonMain] — entities/DAOs/DB definition are fully multiplatform.
  * Platform code only supplies [androidx.room3.Room.databaseBuilder] + [SQLiteDriver].
  */
-@Database(entities = [App::class, Version::class], version = 2, exportSchema = true)
+@Database(entities = [App::class, Version::class, RestoredVersion::class], version = 3, exportSchema = true)
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun appsDao(): AppsDao
@@ -32,7 +33,7 @@ expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
 /** Shared builder finish: driver + coroutine context (works on JVM/Android/wasmJs). */
 fun RoomDatabase.Builder<AppDatabase>.configureAppDatabase(driver: SQLiteDriver): AppDatabase =
     this
-        .addMigrations(Migration1To2)
+        .addMigrations(Migration1To2, Migration2To3)
         .setDriver(driver)
         .setQueryCoroutineContext(Dispatchers.Default)
         .build()
@@ -57,6 +58,17 @@ internal object Migration1To2 : Migration(1, 2) {
         connection.execSQL("ALTER TABLE versions_new RENAME TO versions")
         connection.execSQL(
             "CREATE INDEX index_versions_packageName_lastUpdateTime_versionId ON versions(packageName, lastUpdateTime, versionId)",
+        )
+    }
+}
+
+internal object Migration2To3 : Migration(2, 3) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS restored_versions (versionId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, version INTEGER NOT NULL, packageName TEXT NOT NULL, versionName TEXT NOT NULL, lastUpdateTime INTEGER NOT NULL, targetSdk INTEGER NOT NULL)",
+        )
+        connection.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS index_restored_versions_packageName_lastUpdateTime_version_versionName_targetSdk ON restored_versions(packageName,lastUpdateTime,version,versionName,targetSdk)",
         )
     }
 }

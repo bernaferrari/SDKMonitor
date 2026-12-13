@@ -134,7 +134,9 @@ class AppManager(
                             changedVersion(pkg, info, previous)?.let { version ->
                                 changedVersions += version
                                 iconCache.remove(pkg.packageName)
-                                if (previous != null) notifications += Triple(app, previous, version)
+                                if (previous != null && previous.targetSdk != version.targetSdk) {
+                                    notifications += Triple(app, previous, version)
+                                }
                             }
                         }
                         if (firstSync) _syncProgress.value = SyncProgress(index + 1, installed.size, true)
@@ -167,7 +169,10 @@ class AppManager(
         info: ApplicationInfo,
         previous: TrackedVersion?,
     ): TrackedVersion? =
-        if (previous?.targetSdk == info.targetSdkVersion) {
+        if (previous?.targetSdk == info.targetSdkVersion &&
+            previous.versionCode == pkg.longVersionCode &&
+            previous.versionName == pkg.versionName.orEmpty()
+        ) {
             null
         } else {
             TrackedVersion(
@@ -184,7 +189,7 @@ class AppManager(
         previous: TrackedVersion?,
         version: TrackedVersion,
     ) {
-        if (previous == null || app.isSystemApp) return
+        if (previous == null || previous.targetSdk == version.targetSdk || app.isSystemApp) return
         try {
             notificationManager.showSdkChangeNotification(
                 appName = app.title,

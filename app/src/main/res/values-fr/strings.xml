@@ -264,7 +264,7 @@
 
     <!-- Export Data -->
     <string name="export_data">Exporter les Données</string>
-    <string name="export_data_description">Téléchargez vos données d\'app comme sauvegarde CSV</string>
+    <string name="export_data_description">Exporter l’historique des versions en CSV</string>
     <string name="export_sdk_monitor_data">Exporter les Données SDK Monitor</string>
     <string name="sdk_monitor_data_backup">Sauvegarde des données SDK Monitor créée le %s</string>
 
@@ -282,4 +282,15 @@
     <string name="sdk_change_channel">Changements de SDK</string>
     <string name="sdk_change_channel_description">Notifications des changements de SDK cible des applications</string>
     <string name="sdk_change_notification">SDK cible %1$d → %2$d</string>
+    <string name="restore_history">Restaurer l’historique</string>
+    <string name="restore_history_description">Importer un CSV précédemment exporté</string>
+    <string name="restore_preview_message">Enregistrements à ajouter : %1$d\nDéjà enregistrés ou répétés : %2$d\n\nCela ajoute uniquement l’historique. Les applications non installées restent hors de votre liste.</string>
+    <string name="restore_done_message">Ajoutés : %1$d\nIgnorés : %2$d</string>
+    <string name="restore_reading">Lecture de l’historique…</string>
+    <string name="restore_saving">Restauration de l’historique…</string>
+    <string name="restore_error_invalid_file">Choisissez un CSV exporté par SDK Monitor.</string>
+    <string name="restore_error_too_large">Choisissez un CSV de 8 Mio maximum contenant au plus 50 000 enregistrements.</string>
+    <string name="restore_error_read_failed">Impossible de lire ce fichier. Choisissez-le à nouveau ou essayez une copie locale.</string>
+    <string name="restore_error_write_failed">L’historique n’a pas été restauré. Votre historique existant est inchangé.</string>
+    <string name="restore">Restaurer</string>
 </resources>

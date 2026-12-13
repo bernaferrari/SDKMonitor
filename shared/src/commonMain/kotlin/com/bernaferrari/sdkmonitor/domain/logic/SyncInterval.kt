@@ -18,6 +18,7 @@ object SyncInterval {
             (if (unit == null) interval else interval.dropLast(1))
                 .toIntOrNull()
                 ?.takeIf { it > 0 } ?: return "30" to LocalTimeUnit.MINUTES
+        if (unit == LocalTimeUnit.MINUTES) return value.toLong().coerceAtLeast(MIN_PERIODIC_MINUTES).toString() to unit
         if (unit != null) return value.toString() to unit
         // Legacy numeric intervals were stored in hours.
         return if (value > 24 && value % 24 == 0) {
@@ -37,6 +38,11 @@ object SyncInterval {
                 LocalTimeUnit.HOURS -> "h"
                 LocalTimeUnit.DAYS -> "d"
             }
+
+    fun isValidCustom(
+        value: String,
+        unit: LocalTimeUnit,
+    ): Boolean = value.toIntOrNull()?.let { it > 0 && (unit != LocalTimeUnit.MINUTES || it >= MIN_PERIODIC_MINUTES) } == true
 
     fun periodicMinutes(interval: String): Long {
         val (value, unit) = parse(interval)

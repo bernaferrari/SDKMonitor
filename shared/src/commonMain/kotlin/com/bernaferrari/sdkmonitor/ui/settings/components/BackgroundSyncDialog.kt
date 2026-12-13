@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -39,10 +40,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.bernaferrari.sdkmonitor.domain.LocalTimeUnit
+import com.bernaferrari.sdkmonitor.domain.logic.SyncInterval
 import com.bernaferrari.sdkmonitor.ui.components.ExpressiveListItemPosition
 import com.bernaferrari.sdkmonitor.ui.components.expressiveListItemPosition
 import com.bernaferrari.sdkmonitor.ui.icons.MaterialSymbols
@@ -85,7 +90,7 @@ fun BackgroundSyncDialog(
     onOpenNotificationSettings: () -> Unit = {},
 ) {
     val s = sdkStrings()
-    var enabled by remember(isEnabled) { mutableStateOf(isEnabled) }
+    var enabled by rememberSaveable(isEnabled) { mutableStateOf(isEnabled) }
 
     val selectedPreset =
         remember(currentInterval, currentUnit) {
@@ -96,11 +101,11 @@ fun BackgroundSyncDialog(
                 else -> SyncPreset.CUSTOM
             }
         }
-    var preset by remember { mutableStateOf(selectedPreset) }
-    var customInterval by remember {
+    var preset by rememberSaveable { mutableStateOf(selectedPreset) }
+    var customInterval by rememberSaveable {
         mutableStateOf(if (selectedPreset == SyncPreset.CUSTOM) currentInterval else "1")
     }
-    var customUnit by remember {
+    var customUnit by rememberSaveable {
         mutableStateOf(if (selectedPreset == SyncPreset.CUSTOM) currentUnit else LocalTimeUnit.HOURS)
     }
 
@@ -116,7 +121,7 @@ fun BackgroundSyncDialog(
         }
     }
 
-    val validCustomInterval = customInterval.toIntOrNull()?.let { it > 0 } == true
+    val validCustomInterval = SyncInterval.isValidCustom(customInterval, customUnit)
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -154,7 +159,12 @@ fun BackgroundSyncDialog(
 
                 // On or off: one large row, tinted when on.
                 Surface(
-                    onClick = { enabled = !enabled },
+                    modifier =
+                        Modifier.toggleable(
+                            value = enabled,
+                            role = Role.Switch,
+                            onValueChange = { enabled = it },
+                        ),
                     shape = RoundedCornerShape(20.dp),
                     color = if (enabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
                     contentColor = if (enabled) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
@@ -170,6 +180,7 @@ fun BackgroundSyncDialog(
                             modifier = Modifier.weight(1f),
                         )
                         Switch(
+                            modifier = Modifier.clearAndSetSemantics {},
                             checked = enabled,
                             onCheckedChange = null,
                             thumbContent = {
@@ -223,6 +234,12 @@ fun BackgroundSyncDialog(
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     label = { Text(s.every) },
                                     isError = !validCustomInterval,
+                                    supportingText =
+                                        if (customUnit == LocalTimeUnit.MINUTES) {
+                                            { Text("${SyncInterval.MIN_PERIODIC_MINUTES}+ ${s.pluralMinutes}") }
+                                        } else {
+                                            null
+                                        },
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
                                     LocalTimeUnit.entries.forEachIndexed { index, unit ->

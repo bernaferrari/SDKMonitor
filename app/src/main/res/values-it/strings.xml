@@ -264,7 +264,7 @@
 
     <!-- Export Data -->
     <string name="export_data">Esporta Dati</string>
-    <string name="export_data_description">Scarica i dati della tua app come backup CSV</string>
+    <string name="export_data_description">Esporta cronologia versioni come CSV</string>
     <string name="export_sdk_monitor_data">Esporta Dati SDK Monitor</string>
     <string name="sdk_monitor_data_backup">Backup dati SDK Monitor creato il %s</string>
 
@@ -282,4 +282,15 @@
     <string name="sdk_change_channel">Modifiche dell’SDK</string>
     <string name="sdk_change_channel_description">Notifiche delle modifiche all’SDK di destinazione delle app</string>
     <string name="sdk_change_notification">SDK di destinazione %1$d → %2$d</string>
+    <string name="restore_history">Ripristina cronologia</string>
+    <string name="restore_history_description">Importa un CSV esportato in precedenza</string>
+    <string name="restore_preview_message">Record da aggiungere: %1$d\nGià salvati o ripetuti: %2$d\n\nQuesto aggiunge solo cronologia. Le app non installate restano fuori dall’elenco.</string>
+    <string name="restore_done_message">Aggiunti: %1$d\nSaltati: %2$d</string>
+    <string name="restore_reading">Lettura cronologia…</string>
+    <string name="restore_saving">Ripristino cronologia…</string>
+    <string name="restore_error_invalid_file">Scegli un CSV esportato da SDK Monitor.</string>
+    <string name="restore_error_too_large">Scegli un CSV non superiore a 8 MiB con al massimo 50.000 record.</string>
+    <string name="restore_error_read_failed">Impossibile leggere questo file. Sceglilo di nuovo o prova una copia locale.</string>
+    <string name="restore_error_write_failed">Cronologia non ripristinata. La cronologia esistente è invariata.</string>
+    <string name="restore">Ripristina</string>
 </resources>

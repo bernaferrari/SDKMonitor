@@ -10,6 +10,8 @@ class SyncIntervalTest {
         assertEquals("30" to LocalTimeUnit.MINUTES, SyncInterval.parse("30m"))
         assertEquals("2" to LocalTimeUnit.HOURS, SyncInterval.parse("2h"))
         assertEquals("7" to LocalTimeUnit.DAYS, SyncInterval.parse("7d"))
+        assertEquals("15" to LocalTimeUnit.MINUTES, SyncInterval.parse("1m"))
+        assertEquals("15" to LocalTimeUnit.MINUTES, SyncInterval.parse("14m"))
     }
 
     @Test
@@ -32,5 +34,14 @@ class SyncIntervalTest {
         assertEquals(30L, SyncInterval.periodicMinutes("0m"))
         assertEquals(30L, SyncInterval.periodicMinutes("garbage"))
         assertEquals(15L, SyncInterval.periodicMinutes("1m"))
+    }
+
+    @Test
+    fun customIntervalsEnforceWorkManagerMinuteMinimum() {
+        assertEquals(false, SyncInterval.isValidCustom("14", LocalTimeUnit.MINUTES))
+        assertEquals(true, SyncInterval.isValidCustom("15", LocalTimeUnit.MINUTES))
+        assertEquals(true, SyncInterval.isValidCustom("1", LocalTimeUnit.HOURS))
+        assertEquals(false, SyncInterval.isValidCustom("", LocalTimeUnit.HOURS))
+        assertEquals(false, SyncInterval.isValidCustom("0", LocalTimeUnit.DAYS))
     }
 }

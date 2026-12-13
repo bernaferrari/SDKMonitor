@@ -106,7 +106,7 @@ fun LogsContent(
                             item(key = "header_$period") {
                                 LogPeriodHeader(period, logs.size)
                             }
-                            itemsIndexed(logs, key = { _, log -> "${period}_${log.id}" }) { index, log ->
+                            itemsIndexed(logs, key = { _, log -> "${period}_${log.restored}_${log.id}" }) { index, log ->
                                 LogsCard(
                                     log = log,
                                     isSelected = log.packageName == selectedPackageName,

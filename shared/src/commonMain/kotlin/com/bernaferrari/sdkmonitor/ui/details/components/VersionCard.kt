@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bernaferrari.sdkmonitor.domain.AppVersion
+import com.bernaferrari.sdkmonitor.domain.logic.formatBuildVersion
 import com.bernaferrari.sdkmonitor.ui.components.SdkVersionBadge
 import com.bernaferrari.sdkmonitor.ui.platform.apiToComposeColor
 import com.bernaferrari.sdkmonitor.ui.platform.sdkStrings
@@ -118,7 +119,7 @@ fun VersionTimelineEntry(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
-                            text = versionInfo.versionName.ifBlank { versionInfo.versionCode.toString() },
+                            text = formatBuildVersion(versionInfo.versionName, versionInfo.versionCode),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = if (isLatest) FontWeight.Bold else FontWeight.SemiBold,
                             maxLines = 1,

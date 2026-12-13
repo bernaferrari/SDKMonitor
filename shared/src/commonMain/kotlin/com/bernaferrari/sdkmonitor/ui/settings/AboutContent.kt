@@ -51,6 +51,8 @@ sealed class AboutAction {
 
     data object ExportData : AboutAction()
 
+    data object RestoreHistory : AboutAction()
+
     data object ShowPrivacy : AboutAction()
 
     data object ContactEmail : AboutAction()
@@ -73,11 +75,12 @@ private data class SocialLink(
 @Composable
 fun AboutContent(
     appName: String,
-    versionName: String,
+    versionName: String? = null,
     onNavigateBack: (() -> Unit)? = null,
     showTopBar: Boolean = true,
     onOpenUrl: (String) -> Unit = {},
-    onExportData: () -> Unit = {},
+    onExportData: (() -> Unit)? = null,
+    onRestoreHistory: (() -> Unit)? = null,
     onContact: () -> Unit = {},
     contentModifier: Modifier = Modifier,
 ) {
@@ -118,25 +121,42 @@ fun AboutContent(
             ),
         )
     val dataLinks =
-        listOf(
-            AboutLink(
-                title = s.privacy,
-                subtitle = s.noDataCollection,
-                action = AboutAction.ShowPrivacy,
-                imageVector = MaterialSymbols.Filled.Lock,
-            ),
-            AboutLink(
-                title = s.exportData,
-                subtitle = s.exportDataDescription,
-                action = AboutAction.ExportData,
-                imageVector = MaterialSymbols.Filled.Download,
-            ),
-        )
+        buildList {
+            add(
+                AboutLink(
+                    title = s.privacy,
+                    subtitle = s.noDataCollection,
+                    action = AboutAction.ShowPrivacy,
+                    imageVector = MaterialSymbols.Filled.Lock,
+                ),
+            )
+            if (onRestoreHistory != null) {
+                add(
+                    AboutLink(
+                        title = s.restoreHistory,
+                        subtitle = s.restoreHistoryDescription,
+                        action = AboutAction.RestoreHistory,
+                        imageVector = MaterialSymbols.Filled.History,
+                    ),
+                )
+            }
+            if (onExportData != null) {
+                add(
+                    AboutLink(
+                        title = s.exportData,
+                        subtitle = s.exportDataDescription,
+                        action = AboutAction.ExportData,
+                        imageVector = MaterialSymbols.Filled.Download,
+                    ),
+                )
+            }
+        }
 
     fun activate(action: AboutAction) {
         when (action) {
             is AboutAction.OpenUrl -> onOpenUrl(action.url)
-            AboutAction.ExportData -> onExportData()
+            AboutAction.ExportData -> onExportData?.invoke()
+            AboutAction.RestoreHistory -> onRestoreHistory?.invoke()
             AboutAction.ShowPrivacy -> showPrivacyDialog = true
             AboutAction.ContactEmail -> onContact()
         }
@@ -246,7 +266,7 @@ private fun AboutSocialRow(
 @Composable
 private fun AboutHero(
     appName: String,
-    versionName: String,
+    versionName: String?,
 ) {
     val s = sdkStrings()
     val shape = RoundedCornerShape(28.dp)
@@ -283,17 +303,19 @@ private fun AboutHero(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = heroContentColor.copy(alpha = 0.14f),
-                ) {
-                    Text(
-                        text = "${s.versionLabel} $versionName",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = heroContentColor,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                    )
+                if (!versionName.isNullOrBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = heroContentColor.copy(alpha = 0.14f),
+                    ) {
+                        Text(
+                            text = "${s.versionLabel} $versionName",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = heroContentColor,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        )
+                    }
                 }
             }
         }

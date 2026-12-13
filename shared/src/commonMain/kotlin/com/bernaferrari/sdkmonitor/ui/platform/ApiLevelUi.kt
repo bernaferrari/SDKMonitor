@@ -7,7 +7,6 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import com.bernaferrari.sdkmonitor.domain.logic.ApiLevel
 
@@ -15,14 +14,10 @@ fun Int.apiToComposeColor(): Color = Color(ApiLevel.colorArgb(this))
 
 fun Int.apiToVersionName(): String = ApiLevel.versionName(this)
 
-/** The SDK's color as text or a mark: the raw color is too dark to read on a dark surface, so it lightens there. */
-@Composable
-fun Int.apiContentColor(): Color {
-    val color = apiToComposeColor()
-    return if (isDarkSurface()) lerp(color, Color.White, 0.38f) else color
-}
+/** Black or white, whichever has the required contrast on this opaque SDK fill. */
+internal fun Color.onSdkFill(): Color = if (luminance() > 0.1791288f) Color.Black else Color.White
 
-/** A quiet fill in the SDK's color, behind [apiContentColor]; [strong] for a small shape that must still read. */
+/** A quiet fill in the SDK's color; [strong] for a small shape that must still read. */
 @Composable
 fun Int.apiContainerColor(strong: Boolean = false): Color =
     apiToComposeColor().copy(

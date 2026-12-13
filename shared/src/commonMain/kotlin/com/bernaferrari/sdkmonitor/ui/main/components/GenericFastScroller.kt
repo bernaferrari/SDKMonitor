@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -44,71 +43,32 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlinx.coroutines.launch
+
+internal fun fastScrollSection(
+    y: Float,
+    height: Int,
+    count: Int,
+): Int = if (height <= 0 || count == 0) -1 else ((y / height) * count).toInt().coerceIn(0, count - 1)
 
 /**
- * A generic fast scroller that can work with any data type.
- *
- * @param items The list of items to create letters from
- * @param listState The LazyListState to control scrolling
- * @param getIndexKey Function that extracts the index key (e.g., first letter) from an item
- * @param letterToIndexMap Map of letters to their corresponding indices in the LazyColumn
- * @param scrollOffsetPx Additional offset in pixels to apply when scrolling (useful to show context above target)
- * @param modifier Modifier for the component
+ * Section indexer whose labels and jump targets both come from [letterToIndexMap].
  */
 @Composable
-fun <T> GenericFastScroller(
+fun GenericFastScroller(
     modifier: Modifier = Modifier,
-    items: List<T>,
     listState: LazyListState,
-    getIndexKey: (T) -> String,
     letterToIndexMap: Map<String, Int>,
     scrollOffsetPx: Int = 0,
 ) {
     val coroutineScope = rememberCoroutineScope()
     val density = LocalDensity.current
     val hapticFeedback = LocalHapticFeedback.current
-
-    // Get unique letters from items
     val letters =
-        remember(items.hashCode()) {
-            val letterSet = mutableSetOf<String>()
-            var hasNonLetters = false
-
-            items.forEach { item ->
-                val key = getIndexKey(item)
-
-                // For SDK sorting, treat all numeric strings as SDK versions
-                // For NAME sorting, only treat single first characters
-                if (key.all { it.isDigit() } && key.length <= 3) { // SDK versions are typically 1-3 digits
-                    letterSet.add(key)
-                } else {
-                    val firstChar = key.firstOrNull()?.uppercaseChar()
-                    if (firstChar?.isLetter() == true) {
-                        letterSet.add(firstChar.toString())
-                    } else {
-                        hasNonLetters = true
-                    }
-                }
-            }
-
-            // Sort appropriately based on content type
-            val result =
-                if (letterSet.any { it.all { char -> char.isDigit() } }) {
-                    // If we have numeric values (SDK versions), sort them numerically descending
-                    letterSet.sortedByDescending { it.toIntOrNull() ?: 0 }.toMutableList()
-                } else {
-                    // Regular alphabetical sorting
-                    letterSet.sorted().toMutableList()
-                }
-
-            // Only add "#" for alphabetical sorting when there are non-letters
-            if (hasNonLetters && result.none { it.all { char -> char.isDigit() } }) {
-                result.add(0, "#")
-            }
-            result
+        remember(letterToIndexMap) {
+            letterToIndexMap.entries.sortedBy { it.value }.map { it.key }
         }
 
     var isInteracting by remember { mutableStateOf(false) }
@@ -116,22 +76,16 @@ fun <T> GenericFastScroller(
     var scrollerSize by remember { mutableStateOf(IntSize.Zero) }
     var previousSelectedLetter by remember { mutableStateOf("") }
 
-    // Auto-reset when items change
-    LaunchedEffect(items.hashCode()) {
+    LaunchedEffect(letterToIndexMap) {
         isInteracting = false
         currentDragPosition = 0f
     }
 
-    // Function to scroll to letter with offset
     fun scrollToLetter(letter: String) {
         letterToIndexMap[letter]?.let { index ->
             coroutineScope.launch {
-                // Use immediate scroll instead of animate for faster response
                 if (scrollOffsetPx > 0) {
-                    listState.scrollToItem(
-                        index = index,
-                        scrollOffset = -scrollOffsetPx,
-                    )
+                    listState.scrollToItem(index = index, scrollOffset = -scrollOffsetPx)
                 } else {
                     listState.scrollToItem(index)
                 }
@@ -139,28 +93,14 @@ fun <T> GenericFastScroller(
         }
     }
 
-    // Function to handle position and select letter
     fun handlePositionAndSelectLetter(yPosition: Float) {
-        if (scrollerSize.height <= 0 || letters.isEmpty()) return
-
-        val verticalPaddingPx = with(density) { 16.dp.toPx() } // Updated to match new padding
-        val usableHeight = (scrollerSize.height - (verticalPaddingPx * 2)).coerceAtLeast(1f)
-        val adjustedY = (yPosition - verticalPaddingPx).coerceIn(0f, usableHeight)
-
-        val progress = (adjustedY / usableHeight).coerceIn(0f, 1f)
-        val letterIndex =
-            (progress * (letters.size - 1))
-                .toInt()
-                .coerceIn(0, letters.size - 1)
-
+        val letterIndex = fastScrollSection(yPosition, scrollerSize.height, letters.size)
+        if (letterIndex < 0) return
         val selectedLetter = letters[letterIndex]
-
-        // Trigger haptic feedback only when letter changes
         if (selectedLetter != previousSelectedLetter) {
             hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             previousSelectedLetter = selectedLetter
         }
-
         scrollToLetter(selectedLetter)
     }
 
@@ -168,20 +108,18 @@ fun <T> GenericFastScroller(
     val verticalInset = 16.dp
     val labelSlotHeight = 22.dp
     val minimumTrackHeight = 72.dp
-    val preferredTrackHeight = maxOf(
-        minimumTrackHeight,
-        labelSlotHeight * letters.size + verticalInset * 2,
-    )
+    val preferredTrackHeight =
+        maxOf(
+            minimumTrackHeight,
+            labelSlotHeight * letters.size + verticalInset * 2,
+        )
 
     Box(
         modifier =
             modifier
                 .height(preferredTrackHeight)
                 .width(width)
-                .background(
-                    color = Color.Transparent, // MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
-                    shape = RoundedCornerShape(20.dp),
-                ),
+                .background(color = Color.Transparent, shape = RoundedCornerShape(20.dp)),
     ) {
         Column(
             modifier =
@@ -190,13 +128,11 @@ fun <T> GenericFastScroller(
                     .width(width)
                     .padding(vertical = verticalInset)
                     .onGloballyPositioned { scrollerSize = it.size }
-                    .pointerInput(items.hashCode()) {
+                    .pointerInput(letterToIndexMap, listState, scrollOffsetPx) {
                         awaitPointerEventScope {
                             while (true) {
                                 val down = awaitFirstDown()
                                 isInteracting = true
-
-                                // Haptic feedback on initial touch
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
 
                                 currentDragPosition = down.position.y
@@ -210,40 +146,27 @@ fun <T> GenericFastScroller(
                                 if (change != null) {
                                     drag(change.id) { dragChange ->
                                         currentDragPosition =
-                                            dragChange.position.y
-                                                .coerceIn(0f, scrollerSize.height.toFloat())
+                                            dragChange.position.y.coerceIn(0f, scrollerSize.height.toFloat())
                                         handlePositionAndSelectLetter(currentDragPosition)
                                     }
                                 }
                                 isInteracting = false
-                                previousSelectedLetter = "" // Reset for next interaction
+                                previousSelectedLetter = ""
                             }
                         }
                     },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Calculate current position once, outside the loop
-            val verticalPaddingPx = with(density) { 16.dp.toPx() } // Updated to match new padding
-            val usableHeight =
-                (scrollerSize.height - (verticalPaddingPx * 2)).coerceAtLeast(1f)
-            val adjustedDragPosition =
-                (currentDragPosition - verticalPaddingPx).coerceIn(0f, usableHeight)
-            val currentPosition =
-                if (usableHeight > 0) {
-                    (adjustedDragPosition / usableHeight).coerceIn(0f, 1f)
+            val progress =
+                if (scrollerSize.height > 0) {
+                    (currentDragPosition / scrollerSize.height).coerceIn(0f, 1f)
                 } else {
                     0f
                 }
 
             letters.forEachIndexed { index, letter ->
-                val letterPosition =
-                    if (letters.size > 1) {
-                        index.toFloat() / (letters.size - 1)
-                    } else {
-                        0.5f
-                    }
-
-                val distance = abs(letterPosition - currentPosition)
+                val letterPosition = (index + 0.5f) / letters.size
+                val distance = abs(letterPosition - progress)
 
                 val scale by animateFloatAsState(
                     targetValue =
@@ -286,35 +209,28 @@ fun <T> GenericFastScroller(
                         style =
                             MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Bold,
-                                fontSize = if (letter.length > 2) 10.sp else 12.sp, // Smaller font for longer numbers
+                                fontSize = if (letter.length > 2) 10.sp else 12.sp,
                             ),
                         color = MaterialTheme.colorScheme.primary,
-                        modifier =
-                            Modifier
-                                .graphicsLayer(
-                                    scaleX = scale,
-                                    scaleY = scale,
-                                    alpha = alpha,
-                                ),
+                        modifier = Modifier.graphicsLayer(scaleX = scale, scaleY = scale, alpha = alpha),
                     )
                 }
             }
         }
 
-
-        // The letter under the finger, large, beside the strip (as in QuietGuard), so the jump reads at a glance.
+        // The letter under the finger, large, beside the strip, so the jump reads at a glance.
         if (isInteracting && previousSelectedLetter.isNotEmpty()) {
             val bubbleSize = 72.dp
             val bubblePx = with(density) { bubbleSize.toPx() }
             val insetPx = with(density) { verticalInset.toPx() }
-            val trackPx = with(density) { preferredTrackHeight.toPx() }
-            val bubbleY = (currentDragPosition + insetPx - bubblePx / 2f).coerceIn(0f, (trackPx - bubblePx).coerceAtLeast(0f))
+            val trackPx = scrollerSize.height.toFloat() + insetPx * 2
+            val bubbleY =
+                (currentDragPosition + insetPx - bubblePx / 2f)
+                    .coerceIn(0f, (trackPx - bubblePx).coerceAtLeast(0f))
             Surface(
                 modifier =
                     Modifier
                         .align(Alignment.TopStart)
-                        // Wider than the 40dp strip, so it ignores the strip's width (and is then centered on
-                        // it, 16dp to the left); it sits 12dp left of the strip.
                         .offset { IntOffset(x = (-68).dp.roundToPx(), y = bubbleY.roundToInt()) }
                         .requiredSize(bubbleSize),
                 color = MaterialTheme.colorScheme.primaryContainer,
@@ -330,12 +246,10 @@ fun <T> GenericFastScroller(
     }
 }
 
-// Example data class for preview
-data class SampleItem(
+private data class SampleItem(
     val name: String,
     val category: String,
 )
-
 
 @Composable
 fun GenericFastScrollerPreview() {
@@ -371,20 +285,14 @@ fun GenericFastScrollerPreview() {
                     SampleItem("Zebra", "Animal"),
                 )
             }
-
         val letterToIndexMap =
             remember(mockItems) {
                 val mapping = mutableMapOf<String, Int>()
                 val groupedItems =
                     mockItems.groupBy {
                         val firstChar = it.name.firstOrNull()?.uppercaseChar()
-                        if (firstChar?.isLetter() == true) {
-                            firstChar.toString()
-                        } else {
-                            "#"
-                        }
+                        if (firstChar?.isLetter() == true) firstChar.toString() else "#"
                     }
-
                 var currentIndex = 0
                 for (letter in groupedItems.keys.sorted()) {
                     val itemsInSection = groupedItems.getValue(letter)
@@ -394,23 +302,15 @@ fun GenericFastScrollerPreview() {
                 mapping
             }
 
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-        ) {
+        Box(modifier = Modifier.fillMaxSize().padding(16.dp)) {
             GenericFastScroller(
-                items = mockItems,
                 listState = rememberLazyListState(),
-                getIndexKey = { it.name },
                 letterToIndexMap = letterToIndexMap,
                 modifier = Modifier.align(Alignment.CenterEnd),
             )
         }
     }
 }
-
 
 @Composable
 fun SimpleGenericFastScrollerPreview() {
@@ -446,15 +346,10 @@ fun SimpleGenericFastScrollerPreview() {
                     "Zucchini",
                 )
             }
-
         val letterToIndexMap =
             remember(simpleItems) {
                 val mapping = mutableMapOf<String, Int>()
-                val groupedItems =
-                    simpleItems.groupBy {
-                        it.firstOrNull()?.uppercaseChar()?.toString() ?: "#"
-                    }
-
+                val groupedItems = simpleItems.groupBy { it.firstOrNull()?.uppercaseChar()?.toString() ?: "#" }
                 var currentIndex = 0
                 for (letter in groupedItems.keys.sorted()) {
                     val itemsInSection = groupedItems.getValue(letter)
@@ -464,16 +359,9 @@ fun SimpleGenericFastScrollerPreview() {
                 mapping
             }
 
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-        ) {
+        Box(modifier = Modifier.fillMaxSize().padding(16.dp)) {
             GenericFastScroller(
-                items = simpleItems,
                 listState = rememberLazyListState(),
-                getIndexKey = { it },
                 letterToIndexMap = letterToIndexMap,
                 modifier = Modifier.align(Alignment.CenterEnd),
             )

@@ -258,7 +258,7 @@
 
     <!-- Export Data -->
     <string name="export_data">Exportar Datos</string>
-    <string name="export_data_description">Descarga los datos de tu app como respaldo CSV</string>
+    <string name="export_data_description">Exportar historial de versiones como CSV</string>
     <string name="export_sdk_monitor_data">Exportar Datos de SDK Monitor</string>
     <string name="sdk_monitor_data_backup">Respaldo de datos de SDK Monitor creado el %s</string>
 
@@ -276,4 +276,15 @@
     <string name="sdk_change_channel">Cambios de SDK</string>
     <string name="sdk_change_channel_description">Notificaciones de cambios en el SDK objetivo de las apps</string>
     <string name="sdk_change_notification">SDK objetivo %1$d → %2$d</string>
+    <string name="restore_history">Restaurar historial</string>
+    <string name="restore_history_description">Importar un CSV exportado anteriormente</string>
+    <string name="restore_preview_message">Registros por añadir: %1$d\nYa guardados o repetidos: %2$d\n\nEsto solo añade historial. Las apps no instaladas no aparecen en tu lista.</string>
+    <string name="restore_done_message">Añadidos: %1$d\nOmitidos: %2$d</string>
+    <string name="restore_reading">Leyendo historial…</string>
+    <string name="restore_saving">Restaurando historial…</string>
+    <string name="restore_error_invalid_file">Elige un CSV exportado por SDK Monitor.</string>
+    <string name="restore_error_too_large">Elige un CSV de máximo 8 MiB con un máximo de 50.000 registros.</string>
+    <string name="restore_error_read_failed">No se pudo leer este archivo. Elígelo de nuevo o prueba con una copia local.</string>
+    <string name="restore_error_write_failed">No se restauró el historial. Tu historial existente no cambió.</string>
+    <string name="restore">Restaurar</string>
 </resources>

@@ -52,6 +52,7 @@ data class TrackedVersion(
     val versionName: String,
     val lastUpdateTime: Long,
     val targetSdk: Int,
+    val restored: Boolean = false,
 )
 
 data class UserPreferences(
@@ -73,6 +74,7 @@ data class LogEntry(
     val oldVersion: String?,
     val newVersion: String,
     val timestamp: Long,
+    val restored: Boolean = false,
 )
 
 /**

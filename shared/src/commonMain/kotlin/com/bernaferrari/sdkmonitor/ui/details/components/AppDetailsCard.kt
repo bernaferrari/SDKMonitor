@@ -27,15 +27,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bernaferrari.sdkmonitor.domain.AppDetails
+import com.bernaferrari.sdkmonitor.domain.logic.formatBuildVersion
 import com.bernaferrari.sdkmonitor.domain.logic.formatFileSize
 import com.bernaferrari.sdkmonitor.ui.components.SdkSeal
 import com.bernaferrari.sdkmonitor.ui.icons.BrandIcons
 import com.bernaferrari.sdkmonitor.ui.icons.MaterialSymbols
 import com.bernaferrari.sdkmonitor.ui.platform.PlatformAppIcon
 import com.bernaferrari.sdkmonitor.ui.platform.apiContainerColor
-import com.bernaferrari.sdkmonitor.ui.platform.apiContentColor
 import com.bernaferrari.sdkmonitor.ui.platform.apiToComposeColor
 import com.bernaferrari.sdkmonitor.ui.platform.apiToVersionName
+import com.bernaferrari.sdkmonitor.ui.platform.onSdkFill
 import com.bernaferrari.sdkmonitor.ui.platform.sdkStrings
 
 @Composable
@@ -113,13 +114,13 @@ private fun HeroHeaderSection(appDetails: AppDetails) {
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = appDetails.packageName,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            androidx.compose.foundation.text.selection.SelectionContainer {
+                Text(
+                    text = appDetails.packageName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -135,8 +136,8 @@ private fun SDKInfoSection(appDetails: AppDetails) {
             level = appDetails.targetSdk,
             label = s.targetSdk,
             seal = appDetails.targetSdk.apiToComposeColor(),
-            onSeal = Color.White,
-            content = appDetails.targetSdk.apiContentColor(),
+            onSeal = appDetails.targetSdk.apiToComposeColor().onSdkFill(),
+            content = MaterialTheme.colorScheme.onSurface,
             container = appDetails.targetSdk.apiContainerColor(),
             modifier = Modifier.weight(1f),
         )
@@ -258,7 +259,7 @@ private fun AppInfoSection(appDetails: AppDetails) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         InfoRow(
             label = s.versionLabel,
-            value = "${appDetails.versionName} (${appDetails.versionCode})",
+            value = formatBuildVersion(appDetails.versionName, appDetails.versionCode),
         )
         if (appDetails.lastUpdateTime.isNotBlank()) {
             InfoRow(

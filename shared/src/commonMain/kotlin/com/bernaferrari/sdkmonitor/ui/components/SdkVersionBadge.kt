@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bernaferrari.sdkmonitor.ui.platform.apiContainerColor
-import com.bernaferrari.sdkmonitor.ui.platform.apiContentColor
 import com.bernaferrari.sdkmonitor.ui.platform.apiToVersionName
 
 /**
@@ -25,7 +24,7 @@ fun SdkVersionBadge(
     sdkVersion: Int,
     modifier: Modifier = Modifier,
 ) {
-    val color = sdkVersion.apiContentColor()
+    val color = MaterialTheme.colorScheme.onSurface
     Column(
         modifier = modifier.widthIn(min = 72.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

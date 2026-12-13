@@ -72,25 +72,7 @@ fun FastScroller(
         }
 
     GenericFastScroller(
-        items = apps,
         listState = listState,
-        getIndexKey = { app ->
-            when (sortOption) {
-                SortOption.NAME -> {
-                    // For NAME sorting, return the first character or "#" for non-letters
-                    val firstChar = app.title.firstOrNull()?.uppercaseChar()
-                    if (firstChar?.isLetter() == true) {
-                        firstChar.toString()
-                    } else {
-                        "#"
-                    }
-                }
-
-                SortOption.SDK -> {
-                    app.sdkVersion.toString()
-                }
-            }
-        },
         letterToIndexMap = letterToIndexMap,
         scrollOffsetPx = scrollOffsetPx,
         modifier = modifier,

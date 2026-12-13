@@ -46,9 +46,9 @@ import com.bernaferrari.sdkmonitor.ui.components.SdkSeal
 import com.bernaferrari.sdkmonitor.ui.components.StatusMessage
 import com.bernaferrari.sdkmonitor.ui.icons.MaterialSymbols
 import com.bernaferrari.sdkmonitor.ui.platform.SdkStrings
-import com.bernaferrari.sdkmonitor.ui.platform.apiContentColor
 import com.bernaferrari.sdkmonitor.ui.platform.apiToComposeColor
 import com.bernaferrari.sdkmonitor.ui.platform.apiToVersionName
+import com.bernaferrari.sdkmonitor.ui.platform.onSdkFill
 import com.bernaferrari.sdkmonitor.ui.platform.sdkStrings
 
 @Composable
@@ -212,10 +212,14 @@ private fun SdkBarChart(
                             if (fraction >= 0.18f) {
                                 Text(
                                     text = item.appCount.toString(),
-                                    modifier = Modifier.padding(top = 5.dp),
+                                    modifier =
+                                        Modifier
+                                            .padding(top = 5.dp)
+                                            .background(color, RoundedCornerShape(6.dp))
+                                            .padding(horizontal = 5.dp, vertical = 1.dp),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color.White,
+                                    color = color.onSdkFill(),
                                 )
                             }
                         }
@@ -256,14 +260,14 @@ private fun SdkLegendItem(
                 level = item.sdkVersion,
                 size = 40.dp,
                 fill = color,
-                textColor = Color.White,
+                textColor = color.onSdkFill(),
                 textStyle = MaterialTheme.typography.labelLarge,
             )
             Text(
                 text = item.sdkVersion.apiToVersionName(),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = item.sdkVersion.apiContentColor(),
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
             )
             Text(

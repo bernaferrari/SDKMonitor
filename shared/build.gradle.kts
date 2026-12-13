@@ -68,6 +68,11 @@ kotlin {
                 implementation(libs.androidx.sqlite.bundled)
             }
         }
+        val desktopTest by getting {
+            dependencies {
+                implementation(libs.compose.ui.test.junit4)
+            }
+        }
         val wasmJsMain by getting {
             dependencies {
                 implementation(libs.androidx.sqlite.web)

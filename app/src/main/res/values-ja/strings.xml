@@ -253,7 +253,7 @@
 
     <!-- Export Data -->
     <string name="export_data">データをエクスポート</string>
-    <string name="export_data_description">アプリデータをCSVバックアップとしてダウンロード</string>
+    <string name="export_data_description">バージョン履歴をCSVとしてエクスポート</string>
     <string name="export_sdk_monitor_data">SDKモニターデータをエクスポート</string>
     <string name="sdk_monitor_data_backup">SDKモニターデータのバックアップが%sに作成されました</string>
 
@@ -271,4 +271,15 @@
     <string name="sdk_change_channel">SDK の変更</string>
     <string name="sdk_change_channel_description">アプリのターゲット SDK が変更されたときの通知</string>
     <string name="sdk_change_notification">ターゲット SDK %1$d → %2$d</string>
+    <string name="restore_history">履歴を復元</string>
+    <string name="restore_history_description">以前書き出したCSVを読み込む</string>
+    <string name="restore_preview_message">追加する記録: %1$d\n保存済みまたは重複: %2$d\n\nこれは履歴のみを追加します。インストールされていないアプリは一覧に表示されません。</string>
+    <string name="restore_done_message">追加: %1$d\nスキップ: %2$d</string>
+    <string name="restore_reading">履歴を読み込んでいます…</string>
+    <string name="restore_saving">履歴を復元しています…</string>
+    <string name="restore_error_invalid_file">SDK Monitorが書き出したCSVを選択してください。</string>
+    <string name="restore_error_too_large">8 MiB以内で記録数が50,000件以内のCSVを選択してください。</string>
+    <string name="restore_error_read_failed">このファイルを読み込めませんでした。もう一度選択するか、ローカルコピーをお試しください。</string>
+    <string name="restore_error_write_failed">履歴は復元されませんでした。既存の履歴は変更されていません。</string>
+    <string name="restore">復元</string>
 </resources>

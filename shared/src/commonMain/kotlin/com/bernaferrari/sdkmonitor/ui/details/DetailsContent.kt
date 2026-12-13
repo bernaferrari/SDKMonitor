@@ -3,10 +3,10 @@ package com.bernaferrari.sdkmonitor.ui.details
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,10 +16,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -31,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,12 +68,23 @@ fun DetailsContent(
             Box(
                 modifier = contentModifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
-                content = { LoadingIndicator(modifier = Modifier.size(72.dp)) },
-            )
+            ) {
+                LoadingIndicator(modifier = Modifier.size(72.dp))
+                onNavigateBack?.let { navigateBack ->
+                    DetailsBackButton(
+                        onClick = navigateBack,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.statusBars),
+                    )
+                }
+            }
         }
 
         is DetailsUiState.Error -> {
-            Box(modifier = contentModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Box(
+                modifier = contentModifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
                 StatusMessage(
                     icon = MaterialSymbols.Filled.Warning,
                     title = s.oopsSomethingWentWrong,
@@ -78,12 +92,23 @@ fun DetailsContent(
                     tone = StatusTone.Error,
                     action = { FilledTonalButton(onClick = onRetry) { Text(s.retry) } },
                 )
+                onNavigateBack?.let { navigateBack ->
+                    DetailsBackButton(
+                        onClick = navigateBack,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.statusBars),
+                    )
+                }
             }
         }
 
         is DetailsUiState.Success -> {
-            val scrollState = rememberScrollState()
-            val isScrolled by remember(scrollState) { derivedStateOf { scrollState.value > 0 } }
+            val scrollState = key(uiState.appDetails.packageName) { rememberLazyListState() }
+            val isScrolled by remember(scrollState) {
+                derivedStateOf {
+                    scrollState.firstVisibleItemIndex > 0 || scrollState.firstVisibleItemScrollOffset > 0
+                }
+            }
             val backButtonContainerColor by
                 animateColorAsState(
                     targetValue =
@@ -115,21 +140,34 @@ fun DetailsContent(
                     contentModifier = Modifier.fillMaxSize(),
                 )
                 onNavigateBack?.let { navigateBack ->
-                    FilledIconButton(
+                    DetailsBackButton(
                         onClick = navigateBack,
-                        modifier = Modifier.padding(8.dp).size(48.dp),
-                        shape = CircleShape,
-                        colors =
-                            IconButtonDefaults.filledIconButtonColors(
-                                containerColor = backButtonContainerColor,
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                            ),
-                    ) {
-                        Icon(MaterialSymbols.Filled.ArrowBack, contentDescription = s.back)
-                    }
+                        containerColor = backButtonContainerColor,
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DetailsBackButton(
+    onClick: () -> Unit,
+    containerColor: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier,
+) {
+    val s = sdkStrings()
+    FilledIconButton(
+        onClick = onClick,
+        modifier = modifier.padding(8.dp).size(48.dp),
+        shape = CircleShape,
+        colors =
+            IconButtonDefaults.filledIconButtonColors(
+                containerColor = containerColor,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+    ) {
+        Icon(MaterialSymbols.Filled.ArrowBack, contentDescription = s.back)
     }
 }
 
@@ -140,7 +178,7 @@ private fun DetailsBody(
     onAppInfoClick: ((packageName: String) -> Unit)?,
     onPlayStoreClick: ((packageName: String) -> Unit)?,
     showBackButton: Boolean,
-    scrollState: ScrollState,
+    scrollState: LazyListState,
     contentModifier: Modifier = Modifier,
 ) {
     val s = sdkStrings()
@@ -149,64 +187,64 @@ private fun DetailsBody(
         modifier = contentModifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
     ) {
-        Column(
-            modifier =
-                Modifier
-                    .widthIn(max = 720.dp)
-                    .fillMaxWidth()
-                    .verticalScroll(scrollState)
-                    .padding(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = if (showBackButton) 64.dp else 16.dp,
-                        bottom = 24.dp,
-                    ),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+        LazyColumn(
+            state = scrollState,
+            modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
+            contentPadding =
+                PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = if (showBackButton) 64.dp else 16.dp,
+                    bottom = 24.dp,
+                ),
         ) {
-            AppDetailsCard(
-                appDetails = appDetails,
-                onAppInfoClick =
-                    onAppInfoClick?.let { handler ->
-                        { handler(appDetails.packageName) }
-                    },
-                onPlayStoreClick =
-                    onPlayStoreClick?.let { handler ->
-                        { handler(appDetails.packageName) }
-                    },
-            )
+            item {
+                AppDetailsCard(
+                    appDetails = appDetails,
+                    modifier = Modifier.padding(bottom = 20.dp),
+                    onAppInfoClick =
+                        onAppInfoClick?.let { handler ->
+                            { handler(appDetails.packageName) }
+                        },
+                    onPlayStoreClick =
+                        onPlayStoreClick?.let { handler ->
+                            { handler(appDetails.packageName) }
+                        },
+                )
+            }
 
             if (versions.isNotEmpty()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = s.versionHistory,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            text = versions.size.toString(),
-                            style = MaterialTheme.typography.labelLarge,
+                            text = s.versionHistory,
+                            style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                         )
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        ) {
+                            Text(
+                                text = versions.size.toString(),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            )
+                        }
                     }
                 }
-                Column {
-                    versions.forEachIndexed { index, version ->
-                        VersionCard(
-                            versionInfo = version,
-                            isLatest = index == 0,
-                            isLast = index == versions.lastIndex,
-                        )
-                    }
+                itemsIndexed(versions) { index, version ->
+                    VersionCard(
+                        versionInfo = version,
+                        isLatest = index == 0,
+                        isLast = index == versions.lastIndex,
+                    )
                 }
             }
         }

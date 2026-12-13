@@ -79,14 +79,14 @@ fun SettingsItem(
     val selectionTransition = updateTransition(isSelected, label = "settingsItemSelection")
     val cornerRadius by
         selectionTransition.animateDp(
-            transitionSpec = { tween(durationMillis = SettingsSelectionAnimationDurationMillis) },
+            transitionSpec = { tween(durationMillis = SETTINGS_SELECTION_ANIMATION_DURATION_MILLIS) },
             label = "cornerRadius",
         ) { selected ->
             if (selected) 20.dp else 16.dp
         }
     val containerColor by
         selectionTransition.animateColor(
-            transitionSpec = { tween(durationMillis = SettingsSelectionAnimationDurationMillis) },
+            transitionSpec = { tween(durationMillis = SETTINGS_SELECTION_ANIMATION_DURATION_MILLIS) },
             label = "containerColor",
         ) { selected ->
             if (selected) {
@@ -97,7 +97,7 @@ fun SettingsItem(
         }
     val borderColor by
         selectionTransition.animateColor(
-            transitionSpec = { tween(durationMillis = SettingsSelectionAnimationDurationMillis) },
+            transitionSpec = { tween(durationMillis = SETTINGS_SELECTION_ANIMATION_DURATION_MILLIS) },
             label = "borderColor",
         ) { selected ->
             if (selected) {
@@ -173,7 +173,7 @@ fun SettingsItem(
     }
 }
 
-private const val SettingsSelectionAnimationDurationMillis = 150
+private const val SETTINGS_SELECTION_ANIMATION_DURATION_MILLIS = 150
 
 @Composable
 fun AnalyticsSection(
@@ -258,8 +258,7 @@ fun MonitorHero(
     watching: Boolean,
     title: String,
     status: String,
-    appCount: Int,
-    appsLabel: String,
+    appCountLabel: String? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -299,10 +298,10 @@ fun MonitorHero(
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(status, style = MaterialTheme.typography.bodyMedium, color = content.copy(alpha = 0.8f))
-                if (appCount > 0) {
+                if (appCountLabel != null) {
                     Surface(shape = RoundedCornerShape(8.dp), color = content.copy(alpha = 0.1f)) {
                         Text(
-                            "$appCount $appsLabel",
+                            appCountLabel,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,

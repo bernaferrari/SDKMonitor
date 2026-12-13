@@ -12,14 +12,18 @@ import com.bernaferrari.sdkmonitor.domain.repository.AppsRepository
 import com.bernaferrari.sdkmonitor.domain.repository.PreferencesRepository
 import com.bernaferrari.sdkmonitor.ui.state.MainUiState
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @org.koin.core.annotation.KoinViewModel
@@ -39,78 +43,89 @@ class MainViewModel(
 
     private val hasLoaded = MutableStateFlow(false)
     private val syncError = MutableStateFlow<Exception?>(null)
+    private val observationAttempt = MutableStateFlow(0)
     private var sync: Job? = null
 
     // Expose first sync state
     val isFirstSync = appManager.isFirstSync
     val syncProgress = appManager.syncProgress
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<MainUiState> =
-        combine(
-            appsRepository.getAppsWithVersions(),
-            preferencesRepository.getUserPreferences(),
-            _searchQuery,
-            hasLoaded,
-            combine(isFirstSync, syncError, ::Pair),
-        ) { apps, prefs, query, hasLoaded, (isFirstSync, syncError) ->
-            try {
-                // Update filter and sort states from preferences
-                _appFilter.value = prefs.appFilter
-                _sortOption.value = if (prefs.orderBySdk) SortOption.SDK else SortOption.NAME
+        observationAttempt
+            .flatMapLatest {
+                combine(
+                    appsRepository.getAppsWithVersions(),
+                    preferencesRepository.getUserPreferences(),
+                    _searchQuery,
+                    hasLoaded,
+                    combine(isFirstSync, syncError, ::Pair),
+                ) { apps, prefs, query, hasLoaded, (isFirstSync, syncError) ->
+                    // Update filter and sort states from preferences
+                    _appFilter.value = prefs.appFilter
+                    _sortOption.value = if (prefs.orderBySdk) SortOption.SDK else SortOption.NAME
 
-                val sort = if (prefs.orderBySdk) SortOption.SDK else SortOption.NAME
-                val orderedApps =
-                    AppListLogic.applyListPipeline(
-                        apps = apps,
-                        filter = prefs.appFilter,
-                        sortOption = sort,
-                        orderBySdk = prefs.orderBySdk,
-                        searchQuery = query,
-                        normalize = StringNormalize::normalize,
-                    )
-                val searchFiltered = orderedApps
+                    val sort = if (prefs.orderBySdk) SortOption.SDK else SortOption.NAME
+                    val orderedApps =
+                        AppListLogic.applyListPipeline(
+                            apps = apps,
+                            filter = prefs.appFilter,
+                            sortOption = sort,
+                            orderBySdk = prefs.orderBySdk,
+                            searchQuery = query,
+                            normalize = StringNormalize::normalize,
+                        )
+                    val searchFiltered = orderedApps
 
-                // Show loading only if first sync or empty and not loaded yet
-                if (syncError != null) {
-                    MainUiState.Error(syncError.message ?: "Failed to sync apps", syncError)
-                } else if ((!hasLoaded && orderedApps.isEmpty()) || isFirstSync) {
-                    MainUiState.Loading
-                } else {
-                    MainUiState.Success(
-                        apps = apps,
-                        filteredApps = searchFiltered,
-                        totalCount = orderedApps.size,
-                    )
+                    // Show loading only if first sync or empty and not loaded yet
+                    if (syncError != null) {
+                        MainUiState.Error(syncError.message ?: "Failed to sync apps", syncError)
+                    } else if ((!hasLoaded && orderedApps.isEmpty()) || isFirstSync) {
+                        MainUiState.Loading
+                    } else {
+                        MainUiState.Success(
+                            apps = apps,
+                            filteredApps = searchFiltered,
+                            totalCount = orderedApps.size,
+                        )
+                    }
+                }.catch { e ->
+                    emit(MainUiState.Error(e.message ?: "Failed to load apps", e))
                 }
-            } catch (e: Exception) {
-                MainUiState.Error(
-                    message = e.message ?: "Failed to load apps",
-                    throwable = e,
-                )
-            }
-        }.stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = MainUiState.Loading,
-        )
+            }.stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = MainUiState.Loading,
+            )
 
     fun updateSearchQuery(query: String) {
         _searchQuery.value = query
     }
 
     fun updateAppFilter(filter: AppFilter) {
-        viewModelScope.launch {
-            preferencesRepository.updateAppFilter(filter)
-        }
+        savePreference { preferencesRepository.updateAppFilter(filter) }
     }
 
     fun updateSortOption(option: SortOption) {
+        savePreference { preferencesRepository.updateOrderBySdk(option == SortOption.SDK) }
+    }
+
+    private fun savePreference(write: suspend () -> Unit) {
         viewModelScope.launch {
-            preferencesRepository.updateOrderBySdk(option == SortOption.SDK)
+            try {
+                write()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                syncError.value = e
+            }
         }
     }
 
-    fun retryLoadApps() = loadApps()
+    fun retryLoadApps() {
+        observationAttempt.update { it + 1 }
+        loadApps()
+    }
 
     fun loadApps() {
         if (sync?.isActive == true) return

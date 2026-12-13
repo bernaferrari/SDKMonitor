@@ -59,6 +59,8 @@ import com.bernaferrari.sdkmonitor.domain.ColorStyle
 import com.bernaferrari.sdkmonitor.domain.ThemeMode
 import com.bernaferrari.sdkmonitor.domain.ThemePalette
 import com.bernaferrari.sdkmonitor.ui.icons.MaterialSymbols
+import com.bernaferrari.sdkmonitor.ui.platform.SdkStrings
+import com.bernaferrari.sdkmonitor.ui.platform.sdkStrings
 
 @Composable
 fun ThemeAppearanceSelector(
@@ -91,7 +93,7 @@ fun ThemeAppearanceSelector(
             horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
         ) {
             ThemeMode.entries.forEachIndexed { index, mode ->
-                val (label, icon) = mode.labelAndIcon()
+                val (label, icon) = mode.labelAndIcon(sdkStrings())
                 ToggleButton(
                     checked = mode == selectedMode,
                     onCheckedChange = { checked ->
@@ -318,11 +320,11 @@ private fun ThemeColorItem(
     }
 }
 
-private fun ThemeMode.labelAndIcon(): Pair<String, ImageVector> =
+private fun ThemeMode.labelAndIcon(strings: SdkStrings): Pair<String, ImageVector> =
     when (this) {
-        ThemeMode.SYSTEM -> "System" to MaterialSymbols.Filled.BrightnessAuto
-        ThemeMode.LIGHT -> "Light" to MaterialSymbols.Filled.LightMode
-        ThemeMode.DARK -> "Dark" to MaterialSymbols.Filled.DarkMode
+        ThemeMode.SYSTEM -> strings.themeSystem to MaterialSymbols.Filled.BrightnessAuto
+        ThemeMode.LIGHT -> strings.themeLight to MaterialSymbols.Filled.LightMode
+        ThemeMode.DARK -> strings.themeDark to MaterialSymbols.Filled.DarkMode
     }
 
 private fun ThemePalette.displayName(): String =

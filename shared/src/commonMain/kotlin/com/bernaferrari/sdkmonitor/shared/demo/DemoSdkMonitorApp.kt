@@ -27,7 +27,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +44,7 @@ import com.bernaferrari.sdkmonitor.domain.SettingsPreferences
 import com.bernaferrari.sdkmonitor.domain.SortOption
 import com.bernaferrari.sdkmonitor.domain.ThemePalette
 import com.bernaferrari.sdkmonitor.domain.logic.AnalyticsLogic
+import com.bernaferrari.sdkmonitor.domain.logic.StringNormalize
 import com.bernaferrari.sdkmonitor.domain.logic.formatRelativeTimestamp
 import com.bernaferrari.sdkmonitor.ui.details.DetailsContent
 import com.bernaferrari.sdkmonitor.ui.icons.MaterialSymbols
@@ -59,7 +59,6 @@ import com.bernaferrari.sdkmonitor.ui.state.LogsUiState
 import com.bernaferrari.sdkmonitor.ui.state.MainUiState
 import com.bernaferrari.sdkmonitor.ui.state.SettingsUiState
 import com.bernaferrari.sdkmonitor.ui.theme.SdkMonitorTheme
-import kotlinx.coroutines.launch
 import kotlin.time.Clock
 
 /**
@@ -80,7 +79,14 @@ fun DemoSdkMonitorApp(roomRepository: RoomAppsRepository) {
     val allApps = allAppsOrNull.orEmpty()
     val filteredApps =
         remember(allApps, prefs, searchQuery, sortOption) {
-            AppListLogic.applyListPipeline(allApps, prefs.appFilter, sortOption, prefs.orderBySdk, searchQuery)
+            AppListLogic.applyListPipeline(
+                allApps,
+                prefs.appFilter,
+                sortOption,
+                prefs.orderBySdk,
+                searchQuery,
+                normalize = StringNormalize::normalize,
+            )
         }
     val logsOrNull by remember(roomRepository, prefs.appFilter) {
         roomRepository.getAppChangeLogs(prefs.appFilter)
@@ -203,7 +209,6 @@ fun DemoSdkMonitorApp(roomRepository: RoomAppsRepository) {
                         aboutContent = { onNavigateBack, isDualPane ->
                             AboutContent(
                                 appName = "SDK Monitor",
-                                versionName = "2.1",
                                 onNavigateBack = if (isDualPane) null else onNavigateBack,
                                 showTopBar = !isDualPane,
                                 onOpenUrl = uriHandler::openUri,
@@ -246,8 +251,9 @@ private fun DemoListDetailScaffold(
     listPane: @Composable (selectedPackageName: String?, onAppClick: (String) -> Unit) -> Unit,
 ) {
     val navigator = rememberListDetailPaneScaffoldNavigator<String>()
-    val scope = rememberCoroutineScope()
-    val isDualPane = navigator.scaffoldValue.secondary == PaneAdaptedValue.Expanded
+    val isDualPane =
+        navigator.scaffoldValue[ListDetailPaneScaffoldRole.Detail] == PaneAdaptedValue.Expanded &&
+            navigator.scaffoldValue[ListDetailPaneScaffoldRole.List] == PaneAdaptedValue.Expanded
     val versions by remember(roomRepository, selectedPackage) {
         selectedPackage?.let(roomRepository::getAppVersionHistory)
             ?: kotlinx.coroutines.flow.flowOf(emptyList())
@@ -270,9 +276,6 @@ private fun DemoListDetailScaffold(
             AnimatedPane {
                 listPane(selectedPackage) { packageName ->
                     onSelectedPackageChange(packageName)
-                    scope.launch {
-                        navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, packageName)
-                    }
                 }
             }
         },
@@ -281,8 +284,6 @@ private fun DemoListDetailScaffold(
                 val details = selectedPackage?.let { detailsFromRoom(allApps, it) }
                 val navigateBack: () -> Unit = {
                     onSelectedPackageChange(null)
-                    scope.launch { navigator.navigateBack() }
-                    Unit
                 }
                 when {
                     selectedPackage == null && showEmptyDetailState -> {

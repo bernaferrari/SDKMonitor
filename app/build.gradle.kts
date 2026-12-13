@@ -41,9 +41,9 @@ android {
     defaultConfig {
         applicationId = "com.bernaferrari.sdkmonitor"
         minSdk = 28
-        targetSdk = 36
-        versionCode = 19
-        versionName = "2.2"
+        targetSdk = 37
+        versionCode = 20
+        versionName = "2.2.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

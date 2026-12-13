@@ -2,14 +2,17 @@ package com.bernaferrari.sdkmonitor.data.repository
 
 import androidx.room3.withWriteTransaction
 import com.bernaferrari.sdkmonitor.data.App
+import com.bernaferrari.sdkmonitor.data.RestoredVersion
 import com.bernaferrari.sdkmonitor.data.Version
 import com.bernaferrari.sdkmonitor.data.source.local.AppDatabase
+import com.bernaferrari.sdkmonitor.data.source.local.HistoryRow
 import com.bernaferrari.sdkmonitor.domain.AppFilter
 import com.bernaferrari.sdkmonitor.domain.AppVersion
 import com.bernaferrari.sdkmonitor.domain.LogEntry
 import com.bernaferrari.sdkmonitor.domain.TrackedApp
 import com.bernaferrari.sdkmonitor.domain.TrackedVersion
 import com.bernaferrari.sdkmonitor.domain.logic.LogEntryLogic
+import com.bernaferrari.sdkmonitor.domain.logic.RestoreSummary
 import com.bernaferrari.sdkmonitor.domain.repository.AppsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -43,6 +46,8 @@ class RoomAppsRepository(
             targetSdk = targetSdk,
         )
 
+    private fun HistoryRow.toTracked() = version.toTracked().copy(restored = restored)
+
     private fun TrackedApp.toEntity() =
         App(
             packageName = packageName,
@@ -60,6 +65,11 @@ class RoomAppsRepository(
             lastUpdateTime = lastUpdateTime,
             targetSdk = targetSdk,
         )
+
+    private fun toAppVersion(
+        app: App?,
+        row: HistoryRow?,
+    ): AppVersion = toAppVersion(app, row?.version)
 
     private fun toAppVersion(
         app: App?,
@@ -128,7 +138,10 @@ class RoomAppsRepository(
         }
 
     override suspend fun clearAllLogs() {
-        versionsDao.deleteAllVersions()
+        database.withWriteTransaction {
+            versionsDao.deleteAllVersions()
+            versionsDao.deleteAllRestoredVersions()
+        }
     }
 
     override fun getVersionsForPackage(packageName: String): Flow<List<TrackedVersion>> =
@@ -155,7 +168,10 @@ class RoomAppsRepository(
     override suspend fun getAllVersions(): List<TrackedVersion> = versionsDao.getAllVersionsSync().map { it.toTracked() }
 
     override suspend fun deleteAllVersionsForApp(packageName: String) {
-        versionsDao.deleteAllVersionsForApp(packageName)
+        database.withWriteTransaction {
+            versionsDao.deleteAllVersionsForApp(packageName)
+            versionsDao.deleteRestoredVersionsForApp(packageName)
+        }
     }
 
     override suspend fun getAllApps(): List<TrackedApp> = appsDao.getAppsList().map { it.toTracked() }
@@ -167,6 +183,44 @@ class RoomAppsRepository(
 
     override suspend fun getAppVersions(packageName: String): List<TrackedVersion> =
         versionsDao.getAllValues(packageName).map { it.toTracked() }
+
+    override suspend fun previewHistory(rows: List<TrackedVersion>): RestoreSummary = planRestore(rows).first
+
+    override suspend fun restoreHistory(rows: List<TrackedVersion>): RestoreSummary =
+        database.withWriteTransaction {
+            val (summary, pending) = planRestore(rows)
+            if (pending.isNotEmpty()) versionsDao.insertRestoredVersions(pending)
+            summary
+        }
+
+    private suspend fun planRestore(rows: List<TrackedVersion>): Pair<RestoreSummary, List<RestoredVersion>> {
+        val seen = getAllVersions().map { NaturalKey(it) }.toMutableSet()
+        val pending = mutableListOf<RestoredVersion>()
+        rows.sortedWith(compareBy<TrackedVersion> { it.lastUpdateTime }.thenBy { it.versionId }).forEach { row ->
+            val key = NaturalKey(row)
+            if (seen.add(key)) {
+                pending +=
+                    RestoredVersion(
+                        version = row.versionCode,
+                        packageName = row.packageName,
+                        versionName = row.versionName,
+                        lastUpdateTime = row.lastUpdateTime,
+                        targetSdk = row.targetSdk,
+                    )
+            }
+        }
+        return RestoreSummary(added = pending.size, skipped = rows.size - pending.size) to pending
+    }
+
+    private data class NaturalKey(
+        val packageName: String,
+        val lastUpdateTime: Long,
+        val version: Long,
+        val versionName: String,
+        val targetSdk: Int,
+    ) {
+        constructor(row: TrackedVersion) : this(row.packageName, row.lastUpdateTime, row.versionCode, row.versionName, row.targetSdk)
+    }
 
     suspend fun buildChangeLogs(filter: AppFilter = AppFilter.ALL_APPS): List<LogEntry> =
         LogEntryLogic.buildChangeLogs(

@@ -1,5 +1,10 @@
 package com.bernaferrari.sdkmonitor.domain.logic
 
+internal fun formatBuildVersion(
+    name: String,
+    code: Long,
+): String = if (name.isBlank()) code.toString() else "$name ($code)"
+
 /**
  * Human-readable byte size for details UI (multiplatform-safe).
  */
@@ -9,15 +14,20 @@ fun formatFileSize(sizeInBytes: Long): String {
     val gb = mb * 1024
 
     return when {
-        sizeInBytes < kb -> "$sizeInBytes B"
+        sizeInBytes < kb -> {
+            "$sizeInBytes B"
+        }
+
         sizeInBytes < mb -> {
             val value = sizeInBytes.toDouble() / kb
             "${round1(value)} KB"
         }
+
         sizeInBytes < gb -> {
             val value = sizeInBytes.toDouble() / mb
             "${round1(value)} MB"
         }
+
         else -> {
             val value = sizeInBytes.toDouble() / gb
             "${round1(value)} GB"
@@ -29,33 +39,47 @@ fun formatFileSize(sizeInBytes: Long): String {
  * Shared relative-time presentation for every target. The mock only supplies timestamps; this
  * function decides how both Android and web describe them.
  */
-fun formatRelativeTimestamp(timestamp: Long, now: Long): String {
+fun formatRelativeTimestamp(
+    timestamp: Long,
+    now: Long,
+): String {
     if (timestamp == 0L) return "Never"
     val elapsed = (now - timestamp).coerceAtLeast(0L)
     return when {
-        elapsed < MinuteMillis -> "Just now"
-        elapsed < HourMillis -> "${elapsed / MinuteMillis} min ago"
-        elapsed < DayMillis -> "${elapsed / HourMillis} hr ago"
-        elapsed < WeekMillis -> {
-            val days = elapsed / DayMillis
+        elapsed < MINUTE_MILLIS -> {
+            "Just now"
+        }
+
+        elapsed < HOUR_MILLIS -> {
+            "${elapsed / MINUTE_MILLIS} min ago"
+        }
+
+        elapsed < DAY_MILLIS -> {
+            "${elapsed / HOUR_MILLIS} hr ago"
+        }
+
+        elapsed < WEEK_MILLIS -> {
+            val days = elapsed / DAY_MILLIS
             if (days == 1L) "1 day ago" else "$days days ago"
         }
-        elapsed < MonthMillis -> {
-            val weeks = elapsed / WeekMillis
+
+        elapsed < MONTH_MILLIS -> {
+            val weeks = elapsed / WEEK_MILLIS
             if (weeks == 1L) "1 week ago" else "$weeks weeks ago"
         }
+
         else -> {
-            val months = elapsed / MonthMillis
+            val months = elapsed / MONTH_MILLIS
             if (months == 1L) "1 month ago" else "$months months ago"
         }
     }
 }
 
-private const val MinuteMillis = 60_000L
-private const val HourMillis = 60 * MinuteMillis
-private const val DayMillis = 24 * HourMillis
-private const val WeekMillis = 7 * DayMillis
-private const val MonthMillis = 30 * DayMillis
+private const val MINUTE_MILLIS = 60_000L
+private const val HOUR_MILLIS = 60 * MINUTE_MILLIS
+private const val DAY_MILLIS = 24 * HOUR_MILLIS
+private const val WEEK_MILLIS = 7 * DAY_MILLIS
+private const val MONTH_MILLIS = 30 * DAY_MILLIS
 
 private fun round1(value: Double): String {
     val scaled = kotlin.math.round(value * 10.0) / 10.0

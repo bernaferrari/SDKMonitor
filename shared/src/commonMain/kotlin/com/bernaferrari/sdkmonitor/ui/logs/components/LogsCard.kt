@@ -1,7 +1,5 @@
 package com.bernaferrari.sdkmonitor.ui.logs.components
 
-import com.bernaferrari.sdkmonitor.ui.icons.MaterialSymbols
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,8 +11,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -22,9 +20,11 @@ import androidx.compose.ui.unit.dp
 import com.bernaferrari.sdkmonitor.domain.LogEntry
 import com.bernaferrari.sdkmonitor.ui.components.ExpressiveListCard
 import com.bernaferrari.sdkmonitor.ui.components.ExpressiveListItemPosition
+import com.bernaferrari.sdkmonitor.ui.icons.MaterialSymbols
 import com.bernaferrari.sdkmonitor.ui.platform.PlatformAppIcon
 import com.bernaferrari.sdkmonitor.ui.platform.apiToComposeColor
 import com.bernaferrari.sdkmonitor.ui.platform.apiToVersionName
+import com.bernaferrari.sdkmonitor.ui.platform.onSdkFill
 
 @Composable
 fun LogsCard(
@@ -89,7 +89,7 @@ private fun ApiVersionBadge(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
-            color = color,
+            color = MaterialTheme.colorScheme.onSurface,
         )
     }
 }
@@ -100,6 +100,7 @@ private fun SdkTransitionBadge(
     newSdk: Int,
     color: Color,
 ) {
+    val ink = color.onSdkFill()
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = color,
@@ -115,20 +116,20 @@ private fun SdkTransitionBadge(
                     text = oldSdk.toString(),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White.copy(alpha = 0.8f),
+                    color = ink,
                 )
                 Icon(
                     imageVector = MaterialSymbols.Filled.ArrowForward,
                     contentDescription = null,
                     modifier = Modifier.size(12.dp),
-                    tint = Color.White,
+                    tint = ink,
                 )
             }
             Text(
                 text = newSdk.toString(),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color.White,
+                color = ink,
             )
         }
     }

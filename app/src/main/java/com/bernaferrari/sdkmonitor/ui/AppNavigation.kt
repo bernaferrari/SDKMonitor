@@ -15,6 +15,7 @@ import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
 import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
+import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldValue
 import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneScaffold
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
@@ -109,6 +110,7 @@ private fun MainScreenWithListDetail(
 ) {
     val listDetailNavigator = rememberListDetailPaneScaffoldNavigator<String>()
     val scope = rememberCoroutineScope()
+    val twoPanes = listDetailNavigator.scaffoldValue.areListAndDetailPanesExpanded
 
     LaunchedEffect(pendingPackageName) {
         if (pendingPackageName != null) {
@@ -147,7 +149,7 @@ private fun MainScreenWithListDetail(
                                 listDetailNavigator.navigateBack()
                             }
                         },
-                        isTabletSize = isTablet(),
+                        isDualPane = twoPanes,
                     )
                 } ?: EmptyDetailState()
             }
@@ -160,6 +162,7 @@ private fun MainScreenWithListDetail(
 private fun LogsScreenWithListDetail(modifier: Modifier = Modifier) {
     val listDetailNavigator = rememberListDetailPaneScaffoldNavigator<String>()
     val scope = rememberCoroutineScope()
+    val twoPanes = listDetailNavigator.scaffoldValue.areListAndDetailPanesExpanded
 
     NavigableListDetailPaneScaffold(
         navigator = listDetailNavigator,
@@ -188,7 +191,7 @@ private fun LogsScreenWithListDetail(modifier: Modifier = Modifier) {
                                 listDetailNavigator.navigateBack()
                             }
                         },
-                        isTabletSize = isTablet(),
+                        isDualPane = twoPanes,
                     )
                 } ?: EmptyDetailState()
             }
@@ -203,9 +206,7 @@ private fun SettingsScreenWithListDetail(modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     // Side by side, About fills the detail pane until something else is opened, so it is never blank.
     val selected = listDetailNavigator.currentDestination?.contentKey
-    val twoPanes =
-        listDetailNavigator.scaffoldValue[ListDetailPaneScaffoldRole.Detail] == PaneAdaptedValue.Expanded &&
-            listDetailNavigator.scaffoldValue[ListDetailPaneScaffoldRole.List] == PaneAdaptedValue.Expanded
+    val twoPanes = listDetailNavigator.scaffoldValue.areListAndDetailPanesExpanded
     val showsAbout = selected == "about" || (selected == null && twoPanes)
 
     NavigableListDetailPaneScaffold(
@@ -235,12 +236,12 @@ private fun SettingsScreenWithListDetail(modifier: Modifier = Modifier) {
                                     listDetailNavigator.navigateBack()
                                 }
                             },
-                            isTabletSize = isTablet(),
+                            isDualPane = twoPanes,
                         )
                     }
 
                     else -> {
-                        AboutScreen(isTabletSize = isTablet())
+                        AboutScreen(isDualPane = twoPanes)
                     }
                 }
             }
@@ -273,13 +274,10 @@ private fun EmptyDetailState() {
     }
 }
 
-@Composable
-fun isTablet(): Boolean {
-    val windowInfo = androidx.compose.ui.platform.LocalWindowInfo.current
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val widthDp = with(density) { windowInfo.containerSize.width.toDp() }
-    return widthDp >= 600.dp
-}
+private val ThreePaneScaffoldValue.areListAndDetailPanesExpanded: Boolean
+    get() =
+        this[ListDetailPaneScaffoldRole.Detail] == PaneAdaptedValue.Expanded &&
+            this[ListDetailPaneScaffoldRole.List] == PaneAdaptedValue.Expanded
 
 private enum class BottomNavItem(
     val icon: ImageVector,

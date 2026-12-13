@@ -36,6 +36,7 @@ import com.bernaferrari.sdkmonitor.ui.icons.MaterialSymbols
 import com.bernaferrari.sdkmonitor.ui.platform.PlatformAppIcon
 import com.bernaferrari.sdkmonitor.ui.platform.apiToComposeColor
 import com.bernaferrari.sdkmonitor.ui.platform.apiToVersionName
+import com.bernaferrari.sdkmonitor.ui.platform.onSdkFill
 import com.bernaferrari.sdkmonitor.ui.platform.sdkStrings
 
 /**
@@ -119,7 +120,7 @@ private fun SdkDialogHeader(sdkVersion: Int) {
             level = sdkVersion,
             size = 72.dp,
             fill = sdkVersion.apiToComposeColor(),
-            textColor = Color.White,
+            textColor = sdkVersion.apiToComposeColor().onSdkFill(),
             textStyle = MaterialTheme.typography.headlineSmall,
         )
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {

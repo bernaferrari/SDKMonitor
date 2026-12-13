@@ -65,12 +65,32 @@ fun MainAppCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (appVersion.lastUpdateTime.isNotBlank()) {
-                Text(
-                    text = appVersion.lastUpdateTime,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            val showPackageMatch =
+                remember(appVersion.packageName, appVersion.title, searchQuery) {
+                    searchQuery.isNotBlank() &&
+                        StringNormalize.matchRanges(appVersion.packageName, searchQuery).isNotEmpty() &&
+                        StringNormalize.matchRanges(appVersion.title, searchQuery).isEmpty()
+                }
+            when {
+                showPackageMatch -> {
+                    Text(
+                        text = createHighlightedText(appVersion.packageName, searchQuery),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                appVersion.lastUpdateTime.isNotBlank() -> {
+                    Text(
+                        text = appVersion.lastUpdateTime,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
 
